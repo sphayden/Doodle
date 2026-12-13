@@ -101,9 +101,7 @@ function inkAtHead(outline: number[][], stroke: Stroke, erased: Map<number, Uint
       if (edge > right) bottomRight += direction;
     }
   }
-  return (
-    Number(topLeft !== 0) + Number(topRight !== 0) + Number(bottomLeft !== 0) + Number(bottomRight !== 0) >= 2
-  );
+  return topLeft !== 0 || topRight !== 0 || bottomLeft !== 0 || bottomRight !== 0;
 }
 
 function lastPenClearlyVisible(strokes: readonly Stroke[], lastPen: number): boolean {
@@ -135,15 +133,14 @@ function lastPenClearlyVisible(strokes: readonly Stroke[], lastPen: number): boo
   return inkAtHead(strokeOutline(pen), pen, new Map());
 }
 
-/** Screen for ≥50% ink coverage in any logical pixel after applying all erasers. */
+/** Report ink when any of the 2×2 sub-samples survives erasure. */
 export function hasVisibleMark(strokes: readonly Stroke[]): boolean {
   const lastPen = strokes.findLastIndex((stroke) => stroke.tool === "pen" && stroke.points.length > 0);
   if (lastPen < 0) return false;
   if (lastPenClearlyVisible(strokes, lastPen)) return true;
-  // Traverse backwards. A later eraser blocks earlier ink, and later ink is already
-  // counted. Sparse rows bound memory while small marks touch only a few pixels.
+  // Traverse backwards. A later eraser blocks earlier ink at the same sub-sample.
+  // Sparse rows bound memory while small marks touch only a few pixels.
   const erased = new Map<number, Uint8Array>();
-  const ink = new Map<number, Uint8Array>();
   for (let i = strokes.length - 1; i >= 0; i--) {
     const stroke = strokes[i]!;
     const erase = stroke.tool === "eraser";
@@ -153,13 +150,11 @@ export function hasVisibleMark(strokes: readonly Stroke[]): boolean {
       let winding = 0;
       let start = 0;
       const pixelY = row >> 1;
-      const target = erase ? erased : ink;
-      let mask = target.get(pixelY);
-      if (!mask) {
+      let mask = erased.get(pixelY);
+      if (erase && !mask) {
         mask = new Uint8Array(CANVAS.width);
-        target.set(pixelY, mask);
+        erased.set(pixelY, mask);
       }
-      const blocked = erase ? undefined : erased.get(pixelY);
       const bitOffset = (row & 1) * 2;
       for (const edge of edges) {
         if (!winding) start = edge.crossing;
@@ -170,10 +165,9 @@ export function hasVisibleMark(strokes: readonly Stroke[]): boolean {
         for (let x = left; x < right; x++) {
           const pixelX = x >> 1;
           const bit = 1 << (bitOffset + (x & 1));
-          if ((blocked?.[pixelX] ?? 0) & bit) continue;
-          const covered = mask[pixelX]! | bit;
-          mask[pixelX] = covered;
-          if (!erase && covered & (covered - 1)) return true;
+          const covered = mask?.[pixelX] ?? 0;
+          if (erase) mask![pixelX] = covered | bit;
+          else if (!(covered & bit)) return true;
         }
       }
     }

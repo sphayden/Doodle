@@ -2,11 +2,8 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gzipSync } from "node:zlib";
 import { expect, it } from "vitest";
 import { BRUSH_SIZES, CANVAS, hasVisibleMark, strokeOutline } from "../src/index";
-import type { Point, Stroke } from "../src/index";
-
-function stroke(points: Point[], size = 0, tool: Stroke["tool"] = "pen"): Stroke {
-  return { id: "stroke", points, size, tool, color: "ink" };
-}
+import type { Stroke } from "../src/index";
+import { fixtures, generateDrawings, stroke } from "./blank.corpus";
 
 /** Independent forward raster with nonzero winding fill and destination-out erasure. */
 function raster(strokes: Stroke[]): boolean {
@@ -41,14 +38,7 @@ function raster(strokes: Stroke[]): boolean {
       }
     }
   }
-  const pixels = new Set<number>();
-  for (const id of samples) {
-    const row = Math.floor(id / width);
-    const pixel = (row >> 1) * CANVAS.width + ((id % width) >> 1);
-    if (pixels.has(pixel)) return true;
-    pixels.add(pixel);
-  }
-  return false;
+  return samples.size > 0;
 }
 
 /** 120×90 capsule approximation with generous pen and conservative eraser radii. */
@@ -86,60 +76,13 @@ function grid(strokes: Stroke[]): boolean {
   return !!cells.size;
 }
 
-const fixtures: [string, Stroke[], boolean][] = [
-  ["empty", [], false],
-  ["dot", [stroke([[0.5, 0.5]])], true],
-  [
-    "thin line crossing cell boundaries",
-    [
-      stroke([
-        [0.49, 0.5, 0],
-        [0.51, 0.5, 0],
-      ]),
-    ],
-    true,
-  ],
-  ["outside", [stroke([[-0.02, 0.02]])], false],
-  ["edge clipped", [stroke([[0, 0, 1]])], true],
-  ["eraser only", [stroke([[0.5, 0.5]], 2, "eraser")], false],
-  [
-    "partial erase",
-    [
-      stroke([
-        [0.49, 0.5],
-        [0.51, 0.5],
-      ]),
-      stroke([[0.49, 0.5]], 0, "eraser"),
-    ],
-    true,
-  ],
-  ["full erase", [stroke([[0.5, 0.5]]), stroke([[0.5, 0.5]], 2, "eraser")], false],
-];
-
 it.each(fixtures)("screens a %s", (_label, strokes, visible) => {
   expect(raster(strokes)).toBe(visible);
   expect(hasVisibleMark(strokes)).toBe(visible);
 });
 
 it("compares the canvas grid and outline candidates on 10,000 seeded drawings", () => {
-  let state = 41267;
-  const random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32;
-  const corpus: Stroke[][] = fixtures.map(([, strokes]) => strokes);
-  for (let i = 0; i < 10_000; i++) {
-    const x = i % 13 === 0 ? -0.001 : random();
-    const y = i % 17 === 0 ? Math.floor(random() * 90) / 90 : random();
-    const pressure = i % 2;
-    const points: Point[] = [[x, y, pressure]];
-    if (i % 4) {
-      for (let n = 0; n < 4; n++)
-        points.push([x + (random() - 0.5) / 80, y + (random() - 0.5) / 80, random()]);
-    }
-    const drawing = [stroke(points, i % 3), stroke(i % 7 ? points : [[x, y]], (i + 1) % 3, "eraser")];
-    if (i % 5 === 0) drawing.pop(); // Undo.
-    if (i % 29 === 0) drawing.length = 0; // Clear.
-    if (i % 31 === 0) drawing.push(stroke([[x + 0.012, y, 1]]));
-    corpus.push(drawing);
-  }
+  const corpus = [...fixtures.map(([, strokes]) => strokes), ...generateDrawings(10_000)];
   const counters = {
     grid: { falseBlanks: 0, falseVisibles: 0 },
     outline: { falseBlanks: 0, falseVisibles: 0 },
@@ -172,14 +115,14 @@ it("compares the canvas grid and outline candidates on 10,000 seeded drawings", 
   const report = {
     generated: 10_000,
     fixtures: fixtures.length,
-    raster: "2x2 logical pixel samples; nonzero fill; 50% threshold",
+    raster: "2x2 logical pixel samples; nonzero fill; any covered sample",
     ...counters,
     maximalDrawingPoints: 12_000,
     outlineP99Ms: durations[Math.ceil(durations.length * 0.99) - 1],
     perfectFreehandModuleGzipBytes: gzipSync(readFileSync(new URL(import.meta.resolve("perfect-freehand"))))
       .length,
   };
-  const results = new URL("../../../test-results/", import.meta.url);
+  const results = new URL("../../../reports/", import.meta.url);
   mkdirSync(results, { recursive: true });
   writeFileSync(new URL("blank-parity.json", results), JSON.stringify(report, null, 2) + "\n");
   expect(counters.outline).toEqual({ falseBlanks: 0, falseVisibles: 0 });

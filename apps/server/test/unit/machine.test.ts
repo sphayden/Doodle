@@ -1,4 +1,4 @@
-import { TIMERS } from "@doodle/protocol";
+import { playerVoteDurationMs, TIMERS } from "@doodle/protocol";
 import { describe, expect, it } from "vitest";
 import { Machine, TABLE, preview } from "../../src/core/machine";
 import type { Action } from "../../src/core/machine";
@@ -206,8 +206,25 @@ describe("room transitions", () => {
     expect(start().ok).toBe(true);
     expect(state.deadlineAt).toBe(22500);
     machine.catchUp(22500);
+    expect(state.round!.wordResult).toMatchObject({ tallies: [0, 0, 0, 0], tied: [], random: true });
+    expect(state.round!.options).toContain(state.round!.wordResult!.chosen);
     expect(state.round!.startsAt).toBe(24000);
     expect(state.deadlineAt).toBe(24000 + drawTimeSec * 1500);
+  });
+
+  it("scales the player ballot after applying the vote duration cap", () => {
+    const { state, machine, members, rules, command, drawing } = setup(3, { relaxedTimers: true });
+    rules.timers.voteBaseMs = rules.timers.voteCapMs + 1000;
+    drawing();
+    const roundId = state.round!.id;
+    for (const member of members) {
+      expect(command(member, { name: "canvas:mut", data: { roundId, seq: 1, mut: point() } }).ok).toBe(true);
+    }
+    const cutoff = state.deadlineAt!;
+    machine.catchUp(cutoff);
+    expect(state.round!.judging?.mode).toBe("players");
+    expect(playerVoteDurationMs(3, rules.timers)).toBe(rules.timers.voteCapMs);
+    expect(state.deadlineAt).toBe(cutoff + Math.round(rules.timers.voteCapMs * 1.5));
   });
 
   it("keeps a staged move blind and rejects a blind host's hide", () => {
@@ -461,6 +478,13 @@ it("lets the host end a waiting game early after keeping the published round", (
   expect(state.endedEarly).toBe(true);
   expect(state.archives).toHaveLength(1);
   expect(b!.role).toBe("watcher");
+  const archives = state.archives;
+  expect(command(a!, { name: "game:rematch", data: { gameId, revision: state.previewRevision } })).toEqual({
+    ok: false,
+    code: "NOT_ENOUGH_PLAYERS",
+  });
+  expect(state.archives).toBe(archives);
+  expect(state.phase).toBe("gameOver");
 });
 
 it("publishes a finished game's lobby summary to late joiners and clears it on start", () => {

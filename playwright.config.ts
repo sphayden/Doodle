@@ -47,7 +47,7 @@ export default defineConfig({
       LOG_LEVEL: "warn",
       DOODLE_WORD_VOTE_MS: "4000",
       DOODLE_VOTE_CLOSE_BEAT_MS: "200",
-      DOODLE_REVEAL_MS: "200",
+      DOODLE_REVEAL_MS: "1500",
       DOODLE_DRAWING_MS: "30000",
       DOODLE_SUBMIT_GRACE_MS: "500",
       DOODLE_AWAY_DRAWER_WAIT_MS: "2000",

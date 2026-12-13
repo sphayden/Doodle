@@ -37,7 +37,22 @@ test("two players play a full one-round game with the mock judge @phone", async 
     const totals = await byId(a.page, ids.standingsRow).allInnerTexts();
     expect(totals.join(" ")).toMatch(/2\s*pts?/);
     expect(totals.join(" ")).toMatch(/1\s*pts?/);
-    await expect(byId(a.page, ids.rematch)).toBeVisible();
+    // Rematch goes straight to the word vote in the same room (D51)…
+    await byId(a.page, ids.rematch).click();
+    await expect(byId(a.page, ids.wordVote)).toBeVisible();
+    await expect(byId(b.page, ids.wordVote)).toBeVisible();
+    expect(a.page.url()).toContain(`/r/${code}`);
+    await voteFirstWord(a.page);
+    await voteFirstWord(b.page);
+    await drawStroke(a.page, 0);
+    await drawStroke(b.page, 1);
+    await submitDrawing(a.page);
+    await submitDrawing(b.page);
+    await expect(byId(a.page, ids.gameOver)).toBeVisible({ timeout: 30_000 });
+    // …and Back to lobby returns everyone to this room's lobby.
+    await byId(a.page, ids.lobby).click();
+    await expect(byId(a.page, ids.lobbyScreen)).toBeVisible();
+    await expect(byId(b.page, ids.lobbyScreen)).toBeVisible();
   } finally {
     await closeAll(a.context, b.context);
   }

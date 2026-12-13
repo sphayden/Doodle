@@ -103,7 +103,11 @@ export const BrushSizeSchema = z
   .min(0)
   .max(BRUSH_SIZES.length - 1);
 
-export const StrokeIdSchema = z.string().min(1).max(LIMITS.strokeIdMax);
+export const StrokeIdSchema = z
+  .string()
+  .min(1)
+  .max(LIMITS.strokeIdMax)
+  .regex(/^[A-Za-z0-9_-]+$/);
 
 export const StrokeSchema = z.strictObject({
   id: StrokeIdSchema,

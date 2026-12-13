@@ -125,3 +125,23 @@ describe("frozen Stage 1 contract", () => {
     expect(MutationSchema.safeParse({ ...mut, points: [], pretend: 1 }).success).toBe(false);
   });
 });
+
+it("only accepts URL-safe stroke IDs within the 32-character limit", () => {
+  const accepts = (strokeId: string) =>
+    commandSchemas["canvas:mut"].safeParse({
+      roundId: "round",
+      seq: 1,
+      mut: {
+        kind: "points",
+        strokeId,
+        tool: "pen",
+        colorId: "ink",
+        sizeId: 0,
+        points: [[0.5, 0.5]],
+        done: true,
+      },
+    }).success;
+  expect(accepts("aB0_-")).toBe(true);
+  for (const id of ['a"b', "a\\b", "a\u0000b", "aéb", "12345678-1234-1234-1234-123456789abc"])
+    expect(accepts(id)).toBe(false);
+});

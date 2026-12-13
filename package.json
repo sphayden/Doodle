@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "pnpm -r --if-present test:e2e",
+    "test:e2e": "playwright test",
     "check-pins": "node scripts/check-pins.mjs",
     "bench:fanout": "pnpm --filter @doodle/server bench:fanout"
   },

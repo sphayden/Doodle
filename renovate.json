@@ -1,0 +1,32 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "rangeStrategy": "pin",
+  "pinDigests": true,
+  "packageRules": [
+    {
+      "matchPackageNames": ["@fontsource/**", "@fontsource-variable/**"],
+      "groupName": "Fontsource"
+    },
+    {
+      "matchPackageNames": ["eslint*", "@eslint/**", "typescript-eslint", "@typescript-eslint/**"],
+      "groupName": "ESLint"
+    },
+    {
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "React"
+    },
+    {
+      "matchPackageNames": ["vite", "vite-*", "@vitejs/**"],
+      "groupName": "Vite"
+    },
+    {
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1"
+    },
+    {
+      "matchPackageNames": ["@types/node", "node"],
+      "allowedVersions": "<25"
+    }
+  ]
+}

@@ -7,7 +7,7 @@
   --graphite: #55524c;
   --muted: #6b6253;
   --rule: #d6c9ae;
-  --input-rule: #9c907c;
+  --input-rule: #8a7d68;
   --accent: #b5432a;
   --on-accent: #fff8ee;
   --canvas-surface: #fffcf3;
@@ -20,6 +20,7 @@
 
   --font-display: "Fraunces Variable", Fraunces, Georgia, serif;
   --font-ui: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  --export-caption-font: 18px var(--font-ui);
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --weight-normal: 400;
   --weight-medium: 500;
@@ -869,7 +870,6 @@ legend {
 
 :root {
   --score-height: 24rem;
-  --landscape-board-height: 120dvh;
 }
 .score-scroll {
   max-block-size: var(--score-height);
@@ -894,7 +894,164 @@ legend {
   .drawing-editor,
   [data-layout="compact"] .drawing-editor {
     grid-template-columns:
-      minmax(0, min(var(--drawing-width), var(--landscape-board-width), var(--landscape-board-height)))
+      minmax(0, min(var(--drawing-width), var(--landscape-board-width)))
       minmax(0, 1fr);
   }
+}
+
+.connection-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: var(--overlay);
+  pointer-events: none;
+}
+.connection-banner {
+  text-align: center;
+}
+.connection-banner button {
+  pointer-events: auto;
+}
+.toast {
+  position: fixed;
+  inset: auto auto var(--space-2) var(--space-2);
+  z-index: 3;
+  max-inline-size: calc(100% - 2 * var(--space-2));
+  margin: 0;
+}
+[data-layout="compact"] .toast {
+  inset: max(var(--space-1), env(safe-area-inset-top)) var(--space-1) auto;
+  margin-inline: auto;
+}
+.canvas-surface {
+  aspect-ratio: var(--canvas-ratio);
+}
+.shell:has([data-editing="true"]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100dvh;
+  overflow: clip;
+}
+[data-editing="true"],
+[data-editing="true"] > .stack {
+  block-size: 100%;
+  min-block-size: 0;
+}
+[data-editing="true"] > .stack {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+[data-editing="true"] .drawing-editor {
+  align-items: stretch;
+}
+[data-editing="true"] .drawing-board {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+[data-editing="true"] .canvas-surface {
+  inline-size: min(100cqw, 100cqh * var(--canvas-ratio));
+}
+[data-editing="true"] .drawing-tools {
+  align-content: start;
+  overflow-y: auto;
+}
+[data-layout="compact"] .topbar-round {
+  display: none;
+}
+[data-layout="compact"] [data-editing="true"] .drawing-editor {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+[data-layout="compact"] [data-editing="true"] > .stack,
+[data-layout="compact"] [data-editing="true"] .drawing-tools {
+  gap: var(--space-half);
+}
+[data-editing="true"] .blind-note {
+  padding: var(--space-half) var(--space-1);
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .shell:has([data-editing="true"]) .topbar {
+    min-block-size: var(--tap);
+    padding: var(--space-half) var(--space-2);
+  }
+  [data-editing="true"].round-screen {
+    padding: var(--space-half) var(--space-2);
+  }
+  [data-editing="true"] > .stack {
+    gap: var(--space-half);
+  }
+  [data-editing="true"] .round-heading h1 {
+    font-size: var(--text-title);
+  }
+  [data-layout="compact"] [data-editing="true"] .drawing-editor {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  [data-editing="true"] .drawing-tools {
+    gap: var(--space-half);
+  }
+}
+
+.score-table h2 {
+  margin-block-end: var(--space-1);
+}
+.gallery-tile[data-pick="own"] {
+  border-style: dashed;
+}
+.gallery-tile[data-pick="first"],
+.gallery-tile[data-pick="second"] {
+  border-color: var(--accent);
+}
+[data-layout="wide"] .live-grid[data-columns="1"] {
+  --live-columns: 1;
+}
+[data-layout="wide"] .live-grid[data-columns="2"] {
+  --live-columns: 2;
+}
+[data-layout="wide"] .live-grid[data-columns="3"] {
+  --live-columns: 3;
+}
+[data-layout="wide"] .live-grid[data-columns="5"] {
+  --live-columns: 5;
+}
+[data-layout="wide"] .live-grid[data-columns="6"] {
+  --live-columns: 6;
+}
+.players-compact {
+  display: none;
+}
+[data-layout="compact"] .players-compact {
+  display: inline;
+}
+[data-layout="compact"] .players-wide {
+  display: none;
+}
+
+[data-editing="true"] {
+  --drawing-tool-columns: minmax(0, 1fr);
+  --drawing-tool-padding: var(--space-2);
+  --drawing-tool-text: var(--text-base);
+}
+[data-layout="compact"] [data-editing="true"] {
+  --drawing-tool-columns: auto minmax(0, 1fr);
+  --drawing-tool-padding: var(--space-half);
+  --drawing-tool-text: var(--text-small);
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  [data-editing="true"] {
+    --drawing-tool-columns: auto minmax(0, 1fr);
+    --drawing-tool-padding: var(--space-half);
+    --drawing-tool-text: var(--text-small);
+  }
+}
+[data-editing="true"] .drawing-tools {
+  grid-template-columns: var(--drawing-tool-columns);
+}
+[data-editing="true"] .drawing-tools .segments button,
+[data-editing="true"] .drawing-tools > .primary {
+  padding-inline: var(--drawing-tool-padding);
+  font-size: var(--drawing-tool-text);
+}
+[data-editing="true"] .drawing-tools .swatches,
+[data-editing="true"] .blind-note {
+  grid-column: 1 / -1;
 }

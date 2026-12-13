@@ -18,6 +18,7 @@ export function Lobby({ room }: { room: RoomSnapshot }) {
   const winners = lastGame?.standings.filter((row) => row.rank === 1) ?? [];
   const preview = room.startPreview;
   const host = room.roster.find((seat) => seat.memberId === room.hostId);
+  const watchers = room.roster.filter((seat) => seat.role === "watcher").length;
   const watching = room.you.role === "watcher";
   const disabled = connection !== "online" || !!pending;
   const missingPlayers = Math.max(0, MIN_PLAYERS - (preview?.connectedPlayers ?? 0));
@@ -58,6 +59,9 @@ export function Lobby({ room }: { room: RoomSnapshot }) {
         <h2 className="label roster-title">
           Players · {room.roster.length} of {ROOM_CAP}
         </h2>
+        <p>
+          {room.roster.length - watchers} drawing · {watchers} watching
+        </p>
         <ul
           className="panel roster"
           data-testid={ids.roster}
@@ -102,6 +106,9 @@ export function Lobby({ room }: { room: RoomSnapshot }) {
               {lastGame.noWinner
                 ? "No winner"
                 : `${winners.map((row) => row.nickname).join(" and ")} · ${winners[0]?.total ?? 0} pts`}
+            </p>
+            <p>
+              {lastGame.roundsPlayed} {lastGame.roundsPlayed === 1 ? "round" : "rounds"} played
             </p>
             {lastGame.endedEarly && <p>Game ended early.</p>}
           </section>

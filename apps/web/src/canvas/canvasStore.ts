@@ -48,6 +48,7 @@ export class CanvasStore {
     };
   };
   getSnapshot = () => this.version;
+  getStrokes = () => this.strokes;
 
   update() {
     this.version++;

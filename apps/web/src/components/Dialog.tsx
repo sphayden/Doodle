@@ -10,6 +10,8 @@ export function Dialog({
   closeDisabled = false,
   children,
   sheet = false,
+  previous,
+  next,
 }: {
   id: string;
   title: string;
@@ -19,8 +21,11 @@ export function Dialog({
   closeDisabled?: boolean;
   children: ReactNode;
   sheet?: boolean;
+  previous?: () => void;
+  next?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const touch = useRef<{ x: number; y: number } | null>(null);
   useEffect(() => {
     const dialog = ref.current;
     const trigger = document.activeElement;
@@ -36,6 +41,31 @@ export function Dialog({
       className={sheet ? "sheet" : "dialog"}
       data-testid={id}
       aria-labelledby={`${id}-title`}
+      onKeyDown={(event) => {
+        const step = event.key === "ArrowLeft" ? previous : event.key === "ArrowRight" ? next : undefined;
+        if (step) {
+          event.preventDefault();
+          step();
+        }
+      }}
+      onTouchStart={(event) => {
+        const point = event.touches.length === 1 ? event.touches[0] : undefined;
+        touch.current = point ? { x: point.clientX, y: point.clientY } : null;
+      }}
+      onTouchCancel={() => {
+        touch.current = null;
+      }}
+      onTouchEnd={(event) => {
+        const start = touch.current;
+        const point = event.changedTouches[0];
+        touch.current = null;
+        if (!start || !point) return;
+        const x = point.clientX - start.x;
+        const y = point.clientY - start.y;
+        if (Math.abs(x) < 55 || Math.abs(x) <= Math.abs(y)) return;
+        if (x > 0) previous?.();
+        else next?.();
+      }}
       onCancel={(event) => {
         event.preventDefault();
         if (!closeDisabled) onClose();

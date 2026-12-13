@@ -2,6 +2,7 @@ import { LIMITS } from "@doodle/protocol";
 import type { Point, Stroke } from "@doodle/protocol";
 import { useCallback, useEffect, useMemo } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import { now } from "../clock";
 import { drawingOutbox as outbox } from "../room/outbox";
 
 type Brush = Pick<Stroke, "tool" | "color" | "size">;
@@ -92,6 +93,8 @@ class Capture {
       });
   }
 
+  flushPoints = () => this.batch(false);
+
   finish = () => {
     clearInterval(this.timer);
     this.batch(true);
@@ -109,22 +112,30 @@ class Capture {
   };
 }
 
-export function useCapture(brush: Brush, enabled: boolean) {
+export function useCapture(brush: Brush, enabled: boolean, cutoff: number) {
   const capture = useMemo(() => new Capture(), []);
   useEffect(() => capture.dispose, [capture]);
+  useEffect(() => {
+    // Send the last partial batch before the authoritative cutoff, while drawing is still open.
+    const timer = setTimeout(capture.flushPoints, Math.max(0, cutoff - now() - batchInterval / 2));
+    return () => clearTimeout(timer);
+  }, [capture, cutoff]);
   const start = useCallback(
     (event: ReactPointerEvent<HTMLCanvasElement>) => {
       if (enabled) capture.start(event, brush);
     },
     [brush, capture, enabled],
   );
-  return {
-    active: capture.active,
-    finish: capture.finish,
-    onPointerDown: start,
-    onPointerMove: capture.move,
-    onPointerUp: capture.end,
-    onPointerCancel: capture.end,
-    onLostPointerCapture: capture.end,
-  };
+  return useMemo(
+    () => ({
+      active: capture.active,
+      finish: capture.finish,
+      onPointerDown: start,
+      onPointerMove: capture.move,
+      onPointerUp: capture.end,
+      onPointerCancel: capture.end,
+      onLostPointerCapture: capture.end,
+    }),
+    [capture, start],
+  );
 }

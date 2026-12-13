@@ -1,4 +1,8 @@
-import { roomCode, navigate } from "./route";
+import { TIMERS } from "@doodle/protocol";
+import { useEffect, useState } from "react";
+import { bannerState } from "./room/connection";
+import type { RoomState } from "./room/roomStore";
+import { gameInProgress, roomCode, navigate } from "./route";
 import { retry } from "./room/socket";
 import { useRoom } from "./room/roomStore";
 import { ids } from "./testids";
@@ -9,6 +13,7 @@ import { Lobby } from "./screens/Lobby";
 import { Judging } from "./screens/Judging";
 import { GameOver, Results } from "./screens/Results";
 import { HostMenu, ShareMenu } from "./components/RoomMenus";
+import { useDrawingWakeLock } from "./screens/drawingWakeLock";
 
 const phases = {
   lobby: "Lobby",
@@ -19,8 +24,35 @@ const phases = {
   gameOver: "Game over",
 };
 
+function ConnectionBanner({ connection, lostAt }: { connection: RoomState["connection"]; lostAt: number }) {
+  const [time, setTime] = useState(() => performance.now());
+  useEffect(() => {
+    const deadline = lostAt + TIMERS.silentReconnectMs;
+    const timer = setTimeout(
+      () => setTime(performance.now()),
+      Math.max(0, Math.ceil(deadline - performance.now())),
+    );
+    return () => clearTimeout(timer);
+  }, [lostAt]);
+  const state = bannerState(connection, lostAt, time);
+  if (!state) return null;
+  return (
+    <div className="connection-overlay">
+      <div className="connection-banner" role="status" data-testid={ids[state]}>
+        {state === "offline" ? "Connection lost" : state === "syncing" ? "Syncing…" : "Reconnecting…"}
+        {state === "offline" && (
+          <button data-testid={ids.retry} onClick={() => retry()}>
+            Retry
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export function App() {
-  const { code, connection, exit, snapshot, pensDown, toast } = useRoom((state) => state);
+  const { code, connection, exit, snapshot, pensDown, toast, lostAt } = useRoom((state) => state);
+  useDrawingWakeLock(gameInProgress(snapshot));
   const phase = snapshot && phases[snapshot.phase];
   return (
     <div className="shell" data-testid={ids.app}>
@@ -39,7 +71,7 @@ export function App() {
         {snapshot && (
           <div className="actions">
             {snapshot.roundNumber > 0 && (
-              <span className="label">
+              <span className="label topbar-round">
                 Round {snapshot.roundNumber} / {snapshot.totalRounds}
               </span>
             )}
@@ -62,30 +94,7 @@ export function App() {
           <Entry code={code} />
         ) : (
           <>
-            {connection !== "online" && (
-              <div
-                className="connection-banner"
-                role="status"
-                data-testid={
-                  connection === "offline"
-                    ? ids.offline
-                    : connection === "syncing"
-                      ? ids.syncing
-                      : ids.reconnecting
-                }
-              >
-                {connection === "offline"
-                  ? "Connection lost"
-                  : connection === "syncing"
-                    ? "Syncing…"
-                    : "Reconnecting…"}
-                {connection === "offline" && (
-                  <button data-testid={ids.retry} onClick={() => retry()}>
-                    Retry
-                  </button>
-                )}
-              </div>
-            )}
+            {lostAt !== null && <ConnectionBanner key={lostAt} connection={connection} lostAt={lostAt} />}
             {pensDown ? (
               <Drawing key={pensDown.roundId} room={pensDown} locked />
             ) : snapshot.phase === "lobby" ? (

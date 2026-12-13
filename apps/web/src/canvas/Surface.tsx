@@ -1,7 +1,7 @@
 import { CANVAS } from "@doodle/protocol";
 import type { Stroke } from "@doodle/protocol";
 import { useEffect, useRef } from "react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, CSSProperties } from "react";
 import type { CanvasStore } from "./canvasStore";
 import { canvasRenderer } from "./render";
 
@@ -45,7 +45,7 @@ export function Surface({
       {...props}
       ref={ref}
       className="canvas-surface"
-      style={{ aspectRatio: `${CANVAS.width} / ${CANVAS.height}` }}
+      style={{ "--canvas-ratio": CANVAS.width / CANVAS.height } as CSSProperties}
     />
   );
 }

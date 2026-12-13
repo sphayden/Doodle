@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { playerVoteDurationMs, RELAXED_SCALE } from "@doodle/protocol";
 import type { RoomSnapshot } from "@doodle/protocol";
+import type { GalleryItem } from "../components/Gallery";
 import { GalleryDialog, GalleryTile, useGallery } from "../components/Gallery";
 import { useRoom } from "../room/roomStore";
 import { errorText, roomAction } from "../room/socket";
@@ -30,9 +31,18 @@ export function Judging({ room }: { room: RoomSnapshot }) {
       : view.runnerUp && legal(picks.second) && picks.second !== first
         ? picks.second
         : undefined;
-  const cards = view.entryIds.map((entryId, index) => ({
+  const cards = view.entryIds.map<GalleryItem>((entryId, index) => ({
     entryId,
     label: `Drawing ${index + 1}${entryId === view.ownEntryId ? " · Yours" : ""}`,
+    pick: players
+      ? entryId === view.ownEntryId
+        ? "own"
+        : entryId === first
+          ? "first"
+          : entryId === second
+            ? "second"
+            : undefined
+      : undefined,
   }));
   const label = (id?: string) => cards.find((item) => item.entryId === id)?.label;
   const index = cards.findIndex((item) => item.entryId === opened);

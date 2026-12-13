@@ -86,11 +86,13 @@ export function HostMenu({ room, memberId }: { room: RoomSnapshot; memberId?: st
   const [confirm, setConfirm] = useState<string | null>(null);
   const [error, setError] = useState("");
   const disabled = useRoom((state) => state.connection !== "online" || !!state.pending);
-  const seats = room.roster.filter(
-    (seat) => seat.memberId !== room.you.memberId && (!memberId || seat.memberId === memberId),
-  );
+  const seats = memberId
+    ? room.roster.filter((seat) => seat.memberId === memberId && seat.memberId !== room.you.memberId)
+    : room.roster;
+  const draws = room.roster.filter((seat) => seat.inRound);
+  const done = draws.filter((seat) => seat.submitted).length;
   const target = seats.find((seat) => seat.memberId === confirm);
-  if (!room.you.isHost || !seats.length) return null;
+  if (!seats.length || (memberId && !room.you.isHost)) return null;
 
   async function act(event: "room:host" | "room:move" | "room:kick", id: string) {
     const ack = await roomAction(event, { memberId: id });
@@ -104,20 +106,38 @@ export function HostMenu({ room, memberId }: { room: RoomSnapshot; memberId?: st
     <>
       <button
         data-testid={ids.hostMenu}
-        aria-label={memberId ? `Manage ${seats[0]?.nickname}` : undefined}
+        aria-label={
+          memberId
+            ? `Manage ${seats[0]?.nickname}`
+            : draws.length
+              ? `Players, ${done} of ${draws.length} done`
+              : "Players"
+        }
         onClick={() => {
           setError("");
           setConfirm(null);
           setOpen(true);
         }}
       >
-        {memberId ? "⋯" : "Players"}
+        {memberId ? (
+          "⋯"
+        ) : (
+          <>
+            <span className={draws.length ? "players-wide" : undefined}>Players</span>
+            {draws.length > 0 && (
+              <span className="players-compact">
+                {done}/{draws.length} ✓
+              </span>
+            )}
+          </>
+        )}
       </button>
       {open && (
         <Dialog
           id={target ? ids.kickDialog : ids.roomMenu}
-          title={target ? `Remove ${target.nickname}?` : memberId ? seats[0]!.nickname : "Manage players"}
+          title={target ? `Remove ${target.nickname}?` : memberId ? seats[0]!.nickname : "Players"}
           closeId={ids.cancel}
+          sheet={!memberId}
           onClose={() => (target ? setConfirm(null) : setOpen(false))}
         >
           {target ? (
@@ -132,30 +152,37 @@ export function HostMenu({ room, memberId }: { room: RoomSnapshot; memberId?: st
           ) : (
             seats.map((seat) => (
               <div className="stack player-actions" key={seat.memberId}>
-                {!memberId && <strong>{seat.nickname}</strong>}
-                <div className="actions">
-                  <button
-                    data-testid={ids.makeHost}
-                    disabled={disabled || !seat.connected}
-                    onClick={() => void act("room:host", seat.memberId)}
-                  >
-                    Make host
-                  </button>
-                  <button
-                    data-testid={ids.move}
-                    disabled={disabled || (seat.nextRole ?? seat.role) === "watcher"}
-                    onClick={() => void act("room:move", seat.memberId)}
-                  >
-                    Move to watching
-                  </button>
-                  <button
-                    data-testid={ids.kick}
-                    disabled={disabled}
-                    onClick={() => setConfirm(seat.memberId)}
-                  >
-                    Remove
-                  </button>
-                </div>
+                {!memberId && (
+                  <strong>
+                    {seat.nickname}
+                    {seat.memberId === room.you.memberId ? " (you)" : ""}
+                  </strong>
+                )}
+                {room.you.isHost && seat.memberId !== room.you.memberId && (
+                  <div className="actions">
+                    <button
+                      data-testid={ids.makeHost}
+                      disabled={disabled || !seat.connected}
+                      onClick={() => void act("room:host", seat.memberId)}
+                    >
+                      Make host
+                    </button>
+                    <button
+                      data-testid={ids.move}
+                      disabled={disabled || (seat.nextRole ?? seat.role) === "watcher"}
+                      onClick={() => void act("room:move", seat.memberId)}
+                    >
+                      Move to watching
+                    </button>
+                    <button
+                      data-testid={ids.kick}
+                      disabled={disabled}
+                      onClick={() => setConfirm(seat.memberId)}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                )}
               </div>
             ))
           )}

@@ -100,5 +100,13 @@ export function recordFrames(page: Page) {
       frames.push({ at: Date.now(), text });
     });
   });
+  // Socket.IO starts on HTTP long-polling before upgrading; record those payloads too.
+  page.on("response", (response) => {
+    if (!response.url().includes("/socket.io/") || response.request().method() !== "GET") return;
+    void response
+      .text()
+      .then((text) => frames.push({ at: Date.now(), text }))
+      .catch(() => undefined);
+  });
   return frames;
 }

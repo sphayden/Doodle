@@ -7,7 +7,8 @@
     "dev": "tsx watch src/main.ts",
     "build": "node build.mjs",
     "start": "node dist/main.js",
-    "typecheck": "tsc -p tsconfig.json"
+    "typecheck": "tsc -p tsconfig.json",
+    "bench:fanout": "tsx bench/fanout.ts"
   },
   "dependencies": {
     "@doodle/protocol": "workspace:*",

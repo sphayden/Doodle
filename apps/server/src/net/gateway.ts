@@ -1,0 +1,147 @@
+import { COMMAND_NAMES, PROTOCOL_VERSION, RATE_LIMITS, commandSchemas } from "@doodle/protocol";
+import type {
+  AckError,
+  CommandName,
+  ParsedCommand,
+  ServerToClientEvents,
+  ClientToServerEvents,
+} from "@doodle/protocol";
+import type { Server } from "socket.io";
+import type { Action } from "../core/machine";
+import type { Scheduler } from "../core/scheduler";
+import type { Logger } from "../log";
+import type { Registry } from "../room/registry";
+import { KeyedRateLimiter, TokenBucket } from "./rateLimit";
+import type { GameSocket } from "./sessions";
+
+const known = new Set<string>(COMMAND_NAMES);
+const limited = { ok: false, code: "RATE_LIMITED" } as const;
+const invalid = { ok: false, code: "INVALID_PAYLOAD" } as const;
+
+function ip(socket: GameSocket, hops: number): string {
+  const forwarded = socket.handshake.headers["x-forwarded-for"];
+  if (!hops || typeof forwarded !== "string") return socket.handshake.address;
+  const chain = forwarded
+    .split(",")
+    .map((address) => address.trim())
+    .filter(Boolean);
+  return chain[Math.max(0, chain.length - hops)] ?? socket.handshake.address;
+}
+
+export function gateway(
+  io: Server<ClientToServerEvents, ServerToClientEvents, Record<never, never>, GameSocket["data"]>,
+  rooms: Registry,
+  clock: Scheduler,
+  trustProxy: number,
+  log: Logger,
+) {
+  const now = () => clock.now();
+  const keyed = new KeyedRateLimiter(
+    RATE_LIMITS.createPerIp.capacity,
+    RATE_LIMITS.createPerIp.refillPerSec,
+    now,
+  );
+  io.on("connection", (socket) => {
+    const general = new TokenBucket(RATE_LIMITS.general.capacity, RATE_LIMITS.general.refillPerSec, now);
+    const strokes = new TokenBucket(RATE_LIMITS.strokes.capacity, RATE_LIMITS.strokes.refillPerSec, now);
+    socket.onAny((name: string, ...args: unknown[]) => {
+      const last = args.at(-1);
+      const ack = typeof last === "function" ? (args.pop(), last) : undefined;
+      const respond = (value: { ok: true } | AckError) => {
+        if (ack) ack(value);
+        else if (!value.ok) {
+          const { ok: _ok, ...error } = value as AckError;
+          socket.emit("server:error", error);
+        }
+      };
+      try {
+        if (name === "canvas:mut") {
+          const raw = args[0] as { mut?: { points?: unknown[] } } | null | undefined;
+          const length = Array.isArray(raw?.mut?.points) ? raw.mut.points.length : 0;
+          if (!strokes.take(1 + length / 32)) {
+            respond(limited);
+            return;
+          }
+        } else if (!general.take()) {
+          respond(limited);
+          return;
+        }
+        if (!known.has(name)) {
+          log.debug("Unknown socket event", { ip: ip(socket, trustProxy) });
+          respond(invalid);
+          return;
+        }
+        if (args.length !== 1) {
+          respond(invalid);
+          return;
+        }
+        const command = name as CommandName;
+        if ((command === "room:create" || command === "room:peek") && !keyed.take(ip(socket, trustProxy))) {
+          respond(limited);
+          return;
+        }
+        const parsed = commandSchemas[command].safeParse(args[0]);
+        if (!parsed.success) {
+          respond(invalid);
+          return;
+        }
+        const data = parsed.data;
+        if ("v" in data && data.v !== PROTOCOL_VERSION) {
+          respond({ ok: false, code: "VERSION_MISMATCH" } satisfies AckError);
+          return;
+        }
+        if (command === "room:peek") {
+          respond(rooms.peek((data as ParsedCommand<"room:peek">).roomCode));
+        } else if (command === "room:create" || command === "room:join" || command === "session:resume") {
+          if (socket.data.binding) {
+            respond({ ok: false, code: "ALREADY_IN_ROOM" } satisfies AckError);
+            return;
+          }
+          if (command === "room:create") {
+            const room = rooms.create();
+            if (!room) {
+              respond({ ok: false, code: "LIMIT_EXCEEDED" } satisfies AckError);
+              return;
+            }
+            room.join(socket, (data as ParsedCommand<"room:create">).nickname, "player", respond);
+          } else if (command === "room:join") {
+            const join = data as ParsedCommand<"room:join">;
+            const room = rooms.rooms.get(join.roomCode);
+            if (!room) {
+              respond({ ok: false, code: "ROOM_NOT_FOUND" } satisfies AckError);
+              return;
+            }
+            room.join(socket, join.nickname, join.role ?? "player", respond);
+          } else {
+            const resume = data as ParsedCommand<"session:resume">;
+            const room = rooms.rooms.get(resume.roomCode);
+            if (!room) {
+              respond({ ok: false, code: "INVALID_TOKEN" } satisfies AckError);
+              return;
+            }
+            room.resume(socket, resume, respond);
+          }
+        } else {
+          const binding = socket.data.binding;
+          const room = binding && rooms.rooms.get(binding.roomCode);
+          if (!room) {
+            respond({ ok: false, code: "NOT_IN_ROOM" } satisfies AckError);
+            return;
+          }
+          room.dispatch(socket, { name: command, data } as Action, respond);
+        }
+      } catch {
+        log.error("Socket handler failed", { command: known.has(name) ? name : "unknown" });
+        respond({ ok: false, code: "INTERNAL" } satisfies AckError);
+      }
+    });
+    socket.on("disconnect", () => {
+      try {
+        const binding = socket.data.binding;
+        if (binding) rooms.rooms.get(binding.roomCode)?.disconnect(socket);
+      } catch {
+        log.error("Disconnect handler failed");
+      }
+    });
+  });
+}

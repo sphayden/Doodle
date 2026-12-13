@@ -1,0 +1,102 @@
+import { LIMITS } from "@doodle/protocol";
+import { describe, expect, it } from "vitest";
+import { readConfig } from "../../src/config";
+import { materialize, mutate, newCanvas } from "../../src/core/canvas";
+import { FakeScheduler } from "../../src/core/scheduler";
+import { standings, tally } from "../../src/core/scoring";
+import { KeyedRateLimiter, TokenBucket } from "../../src/net/rateLimit";
+import { point } from "../helpers/points";
+
+describe("room utilities", () => {
+  it("fires nested timers and respects cancellation", () => {
+    const clock = new FakeScheduler(0);
+    const values: number[] = [];
+    clock.clearTimeout(clock.setTimeout(() => values.push(-1), 5));
+    clock.setTimeout(() => {
+      values.push(clock.now());
+      clock.setTimeout(() => values.push(clock.now()), 3);
+    }, 2);
+    clock.advance(10);
+    expect(values).toEqual([2, 5]);
+    expect(clock.pending).toBe(0);
+  });
+
+  it("keeps a single ordered mutation cursor across duplicate appends, undo and clear", () => {
+    const log = newCanvas();
+    expect(mutate(log, 2, point())).toEqual({ ok: false, code: "OUT_OF_SEQUENCE", expected: 1 });
+    expect(mutate(log, 1, point())).toEqual({ ok: true });
+    expect(mutate(log, 1, point())).toEqual({ ok: true, dup: true });
+    expect(materialize(log)).toHaveLength(1);
+    mutate(log, 2, { kind: "undo" });
+    mutate(log, 3, point("another"));
+    mutate(log, 4, { kind: "clear" });
+    mutate(log, 5, { kind: "undo" });
+    expect(log).toMatchObject({ strokes: [], lastSeq: 5, retained: 0, ingested: 2 });
+  });
+
+  it("does not refund the ingest budget when a canvas is cleared", () => {
+    const log = newCanvas();
+    const mutation = {
+      ...point(),
+      kind: "points",
+      points: Array.from({ length: 250 }, () => [0.5, 0.5] as [number, number]),
+    } as const;
+    for (let n = 0; n < LIMITS.ingestedPointsMax / 250; n++) {
+      expect(mutate(log, n * 2 + 1, mutation).ok).toBe(true);
+      expect(mutate(log, n * 2 + 2, { kind: "clear" }).ok).toBe(true);
+    }
+    expect(mutate(log, log.lastSeq + 1, mutation)).toEqual({ ok: false, code: "LIMIT_EXCEEDED" });
+  });
+
+  it("uses points, first picks and submission time for competition ranks", () => {
+    const rows = [1, 2, 3, 4, 5].map((n) => ({
+      entryId: String(n),
+      memberId: String(n),
+      nickname: String(n),
+      submittedAt: n === 5 ? 100 : 10,
+      blank: false,
+      kicked: false,
+      hidden: false,
+    }));
+    const results = tally(rows, [
+      { first: "2", second: "1" },
+      { first: "3", second: "1" },
+    ]);
+    expect(results.map(({ entryId, points, rank }) => [entryId, points, rank])).toEqual([
+      ["2", 2, 1],
+      ["3", 2, 1],
+      ["1", 2, 3],
+      ["4", 0, 4],
+      ["5", 0, 5],
+    ]);
+    expect(standings([results], [])[4]).toMatchObject({ memberId: "5", rank: 4 });
+  });
+
+  it("charges fractional weighted tokens and never evicts debt under key pressure", () => {
+    const clock = new FakeScheduler(0);
+    const single = new TokenBucket(3, 1, () => clock.now());
+    const keyed = new KeyedRateLimiter(1, 1, () => clock.now(), 1);
+    expect(single.take(2.5)).toBe(true);
+    expect(single.take(1)).toBe(false);
+    expect(keyed.take("old")).toBe(true);
+    clock.advance(500);
+    expect(single.take(1)).toBe(true);
+    expect(keyed.take("new")).toBe(false);
+    expect(keyed.take("old")).toBe(false);
+    clock.advance(500);
+    expect(keyed.take("new")).toBe(true);
+  });
+
+  it("validates server configuration and guards production test overrides", () => {
+    expect(readConfig({ PORT: "0", DOODLE_DRAWING_MS: "21", TRUST_PROXY: "1" })).toMatchObject({
+      port: 0,
+      trustProxy: 1,
+      timers: { drawingMsOverride: 21 },
+    });
+    expect(() => readConfig({ NODE_ENV: "production", MOCK_JUDGE_FAIL: "always" })).toThrow(
+      /DOODLE_ALLOW_TEST_TIMERS/,
+    );
+    expect(() => readConfig({ MOCK_JUDGE_FAIL: "typo" })).toThrow();
+    expect(() => readConfig({ PORT: "-1" })).toThrow();
+  });
+});

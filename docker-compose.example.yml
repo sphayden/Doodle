@@ -1,0 +1,11 @@
+services:
+  doodle:
+    build: .
+    ports:
+      - "${DOODLE_PORT:-3000}:3000"
+    environment:
+      CORS_ORIGIN: "${CORS_ORIGIN:-}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+      MAX_ROOMS: "${MAX_ROOMS:-500}"
+      TRUST_PROXY: "${TRUST_PROXY:-0}"
+    # Uses the image's /healthz health check.

@@ -87,26 +87,3 @@ export async function submitDrawing(page: Page) {
   await byId(page, ids.submitConfirm).click(); // the "Submit" button inside the "Submit and watch?" dialog
   await expect(byId(page, ids.submitted)).toBeVisible();
 }
-
-/**
- * Records every Socket.IO frame a page receives, so tests can assert on what
- * the server actually sent (the UI hiding something is not enough).
- */
-export function recordFrames(page: Page) {
-  const frames: { at: number; text: string }[] = [];
-  page.on("websocket", (socket) => {
-    socket.on("framereceived", (frame) => {
-      const text = typeof frame.payload === "string" ? frame.payload : frame.payload.toString("utf8");
-      frames.push({ at: Date.now(), text });
-    });
-  });
-  // Socket.IO starts on HTTP long-polling before upgrading; record those payloads too.
-  page.on("response", (response) => {
-    if (!response.url().includes("/socket.io/") || response.request().method() !== "GET") return;
-    void response
-      .text()
-      .then((text) => frames.push({ at: Date.now(), text }))
-      .catch(() => undefined);
-  });
-  return frames;
-}

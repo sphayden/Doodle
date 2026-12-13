@@ -3,6 +3,7 @@ import type { RoomSnapshot } from "@doodle/protocol";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { liveCanvas } from "../canvas/canvasStore";
 import { Surface } from "../canvas/Surface";
+import { HideActions } from "../components/RoomMenus";
 import { Dialog } from "../components/Dialog";
 import { getRoom, useRoom } from "../room/roomStore";
 import { send } from "../room/socket";
@@ -10,10 +11,12 @@ import { ids } from "../testids";
 import { layoutMedia } from "../theme/layout";
 
 function Tile({
+  room,
   member,
   hidden,
   away,
 }: {
+  room: RoomSnapshot;
   member: RoomSnapshot["roster"][number];
   hidden: boolean;
   away: boolean;
@@ -39,11 +42,13 @@ function Tile({
         className="live-open"
         aria-label={`Enlarge ${member.nickname}’s drawing`}
         data-testid={ids.liveEnlarge}
-        disabled={concealed || store.pending}
+        disabled={concealed || store.locallyHidden || store.pending}
         onClick={() => setOpen(true)}
       >
         {concealed ? (
           <span>Hidden by host</span>
+        ) : store.locallyHidden ? (
+          <span>Hidden on your screen</span>
         ) : (
           <Surface store={store} aria-label={`${member.nickname}’s drawing`} />
         )}
@@ -54,7 +59,21 @@ function Tile({
           {status[0]}
         </span>
       </div>
-      {open && !concealed && (
+      {!open && !concealed && room.roundId && (
+        <div className="live-moderation">
+          <HideActions
+            room={room}
+            roundId={room.roundId}
+            target={member.memberId}
+            local={store.locallyHidden}
+            onLocal={() => {
+              store.toggleLocalHide();
+              setOpen(false);
+            }}
+          />
+        </div>
+      )}
+      {open && !concealed && !store.locallyHidden && (
         <Dialog
           id={ids.liveDialog}
           title={member.nickname}
@@ -62,6 +81,20 @@ function Tile({
           onClose={() => setOpen(false)}
         >
           <Surface store={store} aria-label={`${member.nickname}’s drawing`} />
+          {room.roundId && (
+            <div className="live-moderation">
+              <HideActions
+                room={room}
+                roundId={room.roundId}
+                target={member.memberId}
+                local={false}
+                onLocal={() => {
+                  store.toggleLocalHide();
+                  setOpen(false);
+                }}
+              />
+            </div>
+          )}
         </Dialog>
       )}
     </article>
@@ -127,6 +160,7 @@ export function LiveGrid({ room, time }: { room: RoomSnapshot; time: number }) {
       {members.map((member) => (
         <Tile
           key={member.memberId}
+          room={room}
           member={member}
           hidden={view.hidden.includes(member.memberId)}
           away={!member.connected && time - (member.awaySince ?? time) >= TIMERS.silentReconnectMs}

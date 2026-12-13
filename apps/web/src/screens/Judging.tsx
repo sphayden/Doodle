@@ -1,0 +1,179 @@
+import { useState } from "react";
+import { playerVoteDurationMs, RELAXED_SCALE } from "@doodle/protocol";
+import type { RoomSnapshot } from "@doodle/protocol";
+import { GalleryDialog, GalleryTile, useGallery } from "../components/Gallery";
+import { useRoom } from "../room/roomStore";
+import { errorText, roomAction } from "../room/socket";
+import { ids } from "../testids";
+import { Turnout } from "./WordVote";
+import { RoundClock, useServerTime } from "./RoundClock";
+
+export function Judging({ room }: { room: RoomSnapshot }) {
+  const time = useServerTime();
+  const { view, roundId } = room;
+  const gallery = useGallery(room.gameId, room.roundNumber);
+  const { connection, pending } = useRoom((state) => state);
+  const disabled = connection !== "online" || !!pending;
+  const [opened, setOpened] = useState<string>();
+  const [picks, setPicks] = useState<{ first?: string; second?: string }>({});
+  const [error, setError] = useState("");
+  if (view.phase !== "judging" || !roundId) return null;
+  const players = view.effectiveMode === "players";
+  const status = view.yourBallot.status;
+  const canVote = players && (status === "none" || status === "reopened");
+  const beforeDeadline = time < (room.deadlineAt ?? Infinity);
+  const legal = (id?: string) => !!id && id !== view.ownEntryId && view.entryIds.includes(id);
+  const first = status === "cast" ? view.yourBallot.first : legal(picks.first) ? picks.first : undefined;
+  const second =
+    status === "cast"
+      ? view.yourBallot.second
+      : view.runnerUp && legal(picks.second) && picks.second !== first
+        ? picks.second
+        : undefined;
+  const cards = view.entryIds.map((entryId, index) => ({
+    entryId,
+    label: `Drawing ${index + 1}${entryId === view.ownEntryId ? " · Yours" : ""}`,
+  }));
+  const label = (id?: string) => cards.find((item) => item.entryId === id)?.label;
+  const index = cards.findIndex((item) => item.entryId === opened);
+  const item = cards[index];
+  const canPick = canVote && beforeDeadline && !disabled && legal(opened);
+  const cast = async () => {
+    if (!first || !canVote || !beforeDeadline) return;
+    setError("");
+    const ack = await roomAction("judge:vote", { roundId, first, ...(second ? { second } : {}) });
+    if (!ack.ok) setError(errorText(ack.code));
+  };
+  return (
+    <section className="round-screen stack" data-testid={ids.judging}>
+      <header className="phase-heading">
+        <div className="stack">
+          <p className="label">{players ? "Player vote" : "AI judge"}</p>
+          <h1>{view.word}</h1>
+        </div>
+        {players && room.deadlineAt !== null && (
+          <RoundClock
+            time={time}
+            end={room.deadlineAt}
+            duration={playerVoteDurationMs(cards.length) * (room.settings.relaxedTimers ? RELAXED_SCALE : 1)}
+          />
+        )}
+      </header>
+      {(view.fallbackApplied || view.aiStatus === "fallback") && (
+        <p className="panel status-panel" role="status" data-testid={ids.aiFallback}>
+          {view.fallbackApplied === "players_vote"
+            ? "The AI judge is unavailable. Players vote instead."
+            : "The AI judge is unavailable. This round won’t be scored."}
+        </p>
+      )}
+      {players ? (
+        <div className="phase-heading" data-testid={ids.playerJudging}>
+          <p>
+            {canVote ? "Open a drawing to pick your favourite." : "Browse the drawings while voting closes."}
+          </p>
+          <Turnout dots={view.votedDots} eligible={view.eligibleCount} />
+        </div>
+      ) : (
+        <p className="panel status-panel" role="status" data-testid={ids.aiJudging}>
+          {view.aiStatus === "retrying" ? (
+            <span data-testid={ids.aiRetrying}>Retrying the AI judge…</span>
+          ) : view.aiStatus === "fallback" ? (
+            "Applying the outage rule…"
+          ) : (
+            "The AI judge is reviewing the drawings…"
+          )}
+        </p>
+      )}
+      {gallery.error && (
+        <p role="alert">
+          {gallery.error}{" "}
+          <button data-testid={ids.retry} onClick={gallery.retry}>
+            Retry gallery
+          </button>
+        </p>
+      )}
+      <div className="gallery-grid">
+        {cards.map((card) => (
+          <GalleryTile key={card.entryId} item={card} onOpen={() => setOpened(card.entryId)} />
+        ))}
+      </div>
+      {players && (
+        <div className="panel ballot-bar">
+          {status === "ineligible" && <p data-testid={ids.ballotIneligible}>You’re viewing this ballot.</p>}
+          {status === "reopened" && (
+            <p data-testid={ids.ballotReopened}>Your first pick was removed. Choose another drawing.</p>
+          )}
+          {(canVote || status === "cast") && (
+            <div className="actions">
+              <span data-testid={ids.ballotFirstSlot}>1st · {label(first) ?? "Choose a drawing"}</span>
+              {view.runnerUp && (
+                <span data-testid={ids.ballotSecondSlot}>2nd · {label(second) ?? "Optional"}</span>
+              )}
+            </div>
+          )}
+          {status === "cast" && (
+            <p data-testid={ids.ballotCast} role="status">
+              Ballot cast.
+            </p>
+          )}
+          {canVote && (
+            <button
+              className="primary"
+              data-testid={ids.ballot}
+              disabled={!first || disabled || !beforeDeadline}
+              onClick={() => void cast()}
+            >
+              Cast ballot
+            </button>
+          )}
+          {canVote && pending === "judge:vote" && (
+            <span data-testid={ids.ballotPending}>Casting ballot…</span>
+          )}
+          {error && (
+            <p role="alert" data-testid={ids.error}>
+              {error}
+            </p>
+          )}
+        </div>
+      )}
+      {item && (
+        <GalleryDialog
+          room={room}
+          roundId={roundId}
+          item={item}
+          close={() => setOpened(undefined)}
+          previous={index > 0 ? () => setOpened(cards[index - 1]!.entryId) : undefined}
+          next={index < cards.length - 1 ? () => setOpened(cards[index + 1]!.entryId) : undefined}
+        >
+          {canVote && (
+            <div className="actions">
+              <button
+                className="primary"
+                data-testid={ids.first}
+                disabled={!canPick}
+                onClick={() => {
+                  setPicks({ first: item.entryId, second: second === item.entryId ? undefined : second });
+                  setOpened(undefined);
+                }}
+              >
+                Pick 1st
+              </button>
+              {view.runnerUp && (
+                <button
+                  data-testid={ids.second}
+                  disabled={!canPick || !first || first === item.entryId}
+                  onClick={() => {
+                    setPicks({ first, second: second === item.entryId ? undefined : item.entryId });
+                    setOpened(undefined);
+                  }}
+                >
+                  {second === item.entryId ? "Clear 2nd pick" : "Pick 2nd"}
+                </button>
+              )}
+            </div>
+          )}
+        </GalleryDialog>
+      )}
+    </section>
+  );
+}

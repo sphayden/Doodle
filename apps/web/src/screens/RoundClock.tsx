@@ -11,7 +11,17 @@ export function useServerTime() {
   return time;
 }
 
-export function RoundClock({ time, end, duration }: { time: number; end: number; duration: number }) {
+export function RoundClock({
+  time,
+  end,
+  duration,
+  drawing = false,
+}: {
+  time: number;
+  end: number;
+  duration: number;
+  drawing?: boolean;
+}) {
   const seconds = Math.max(0, Math.ceil((end - time) / 1000));
   const fraction = Math.min(1, Math.max(0, (end - time) / duration));
   const formatted = `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
@@ -24,10 +34,10 @@ export function RoundClock({ time, end, duration }: { time: number; end: number;
       <span className="visually-hidden" data-testid={ids.timerNotice} aria-live="polite">
         {seconds === 0
           ? "Time’s up"
-          : seconds <= 5
-            ? "Five seconds or less remaining"
-            : seconds <= 10
-              ? "Ten seconds or less remaining"
+          : seconds <= 10
+            ? "Ten seconds or less remaining"
+            : drawing && seconds <= 30
+              ? "Thirty seconds or less remaining"
               : ""}
       </span>
     </div>

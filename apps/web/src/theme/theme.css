@@ -695,3 +695,195 @@ legend {
 [data-layout="compact"] .word-cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+:root {
+  --gallery-columns: 4;
+  --gallery-zoom: 34rem;
+  --qr-size: 12rem;
+  --landscape-board-width: 50vw;
+}
+.phase-heading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+}
+.phase-heading h1 {
+  font-size: var(--round-title);
+  overflow-wrap: anywhere;
+}
+.gallery-grid,
+.podium,
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--gallery-columns), minmax(0, 1fr));
+  gap: var(--space-2);
+}
+.result-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+}
+.result-grid > [data-rank="1"]:first-child {
+  grid-column: span 2;
+}
+.podium {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--qr-size)), 1fr));
+}
+.podium article,
+.status-panel,
+.score-table,
+.ballot-bar {
+  padding: var(--space-2);
+}
+.podium [data-rank="1"],
+.result-card[data-rank="1"] {
+  border-color: var(--accent);
+}
+.gallery-tile {
+  display: grid;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.gallery-tile > span {
+  padding: var(--space-1);
+}
+.gallery-view .canvas-surface,
+.gallery-view .gallery-placeholder {
+  width: min(100%, var(--gallery-zoom));
+  margin-inline: auto;
+}
+.gallery-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--surface-alt);
+  color: var(--muted);
+  padding: var(--space-1);
+  text-align: center;
+}
+.ballot-bar,
+.result-score {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+.ballot-bar span,
+.result-score,
+.score-table td {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+}
+.result-score,
+.result-details {
+  padding: var(--space-half) var(--space-1);
+}
+.result-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.score-table table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.score-table th,
+.score-table td {
+  padding: var(--space-1);
+  border-bottom: var(--border);
+}
+.score-table [data-you="true"] {
+  background: var(--surface-alt);
+}
+.judge-feedback {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-inline-start: var(--border);
+  font: var(--weight-medium) var(--text-title) / var(--line-body) var(--font-display);
+}
+.invite-qr {
+  display: block;
+  width: min(100%, var(--qr-size));
+  margin: var(--space-2) auto 0;
+  background: var(--paper);
+}
+.dialog > .invite-url {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+.player-actions + .player-actions {
+  margin-top: var(--space-2);
+}
+.live-moderation {
+  padding: var(--space-half) var(--space-1);
+}
+.live-moderation button,
+.roster button {
+  padding-inline: var(--space-1);
+  font-size: var(--text-small);
+}
+[data-layout="compact"] {
+  --gallery-columns: 2;
+}
+[data-layout="compact"] .topbar .actions {
+  justify-content: flex-end;
+}
+[data-layout="compact"] .topbar .label {
+  letter-spacing: normal;
+}
+[data-layout="compact"] .ballot-bar {
+  position: sticky;
+  bottom: 0;
+  padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
+}
+[data-layout="compact"] .result-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-layout="compact"] .score-table {
+  padding: var(--space-1);
+}
+[data-layout="compact"] .score-table th,
+[data-layout="compact"] .score-table td {
+  padding: var(--space-half);
+}
+
+:root {
+  --score-height: 24rem;
+  --landscape-board-height: 120dvh;
+}
+.score-scroll {
+  max-block-size: var(--score-height);
+  overflow: auto;
+}
+.score-table thead th,
+.score-table [data-you="true"] > * {
+  position: sticky;
+  background: var(--surface-alt);
+}
+.score-table [data-you="true"] > * {
+  bottom: 0;
+}
+.score-table thead th {
+  top: 0;
+  z-index: 1;
+}
+.rank-change {
+  color: var(--accent);
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .drawing-editor,
+  [data-layout="compact"] .drawing-editor {
+    grid-template-columns: minmax(
+        0,
+        min(var(--drawing-width), var(--landscape-board-width), var(--landscape-board-height))
+      ) minmax(0, 1fr);
+  }
+}

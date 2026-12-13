@@ -55,6 +55,7 @@ export default defineConfig({
       DOODLE_RESULTS_MS: "2500",
       DOODLE_MOCK_JUDGE_DELAY_MS: "300",
       MOCK_JUDGE_SEED: "e2e",
+      DOODLE_CREATE_PER_IP_CAPACITY: "1000",
     },
   },
 });

@@ -2,6 +2,7 @@ import { isIP } from "node:net";
 import { COMMAND_NAMES, PROTOCOL_VERSION, RATE_LIMITS, commandSchemas } from "@doodle/protocol";
 import type {
   AckError,
+  RateLimitConfig,
   CommandName,
   ParsedCommand,
   ServerToClientEvents,
@@ -34,18 +35,19 @@ export function gateway(
   clock: Scheduler,
   trustProxy: number,
   log: Logger,
+  limits: RateLimitConfig = RATE_LIMITS,
 ) {
   const now = () => clock.now();
   const keyed = new KeyedRateLimiter(
-    RATE_LIMITS.createPerIp.capacity,
-    RATE_LIMITS.createPerIp.refillPerSec,
+    limits.createPerIp.capacity,
+    limits.createPerIp.refillPerSec,
     now,
   );
   io.on("connection", (socket) => {
     socket.data.sendBudget = trackSendBudget(socket);
     const clientIp = ip(socket, trustProxy);
-    const general = new TokenBucket(RATE_LIMITS.general.capacity, RATE_LIMITS.general.refillPerSec, now);
-    const strokes = new TokenBucket(RATE_LIMITS.strokes.capacity, RATE_LIMITS.strokes.refillPerSec, now);
+    const general = new TokenBucket(limits.general.capacity, limits.general.refillPerSec, now);
+    const strokes = new TokenBucket(limits.strokes.capacity, limits.strokes.refillPerSec, now);
     socket.onAny((name: string, ...args: unknown[]) => {
       const last = args.at(-1);
       const ack = typeof last === "function" ? (args.pop(), last) : undefined;

@@ -49,7 +49,7 @@ export async function startServer(
       },
     },
   );
-  gateway(io, registry, clock, config.trustProxy, logger);
+  gateway(io, registry, clock, config.trustProxy, logger, config.rateLimits);
   await new Promise<void>((resolve, reject) => {
     http.once("error", reject);
     http.listen(config.port, config.host, () => {

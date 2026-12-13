@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
-import { FRAME_INTERVAL_MS, TIMERS } from "@doodle/protocol";
-import type { TimerConfig } from "@doodle/protocol";
+import { FRAME_INTERVAL_MS, RATE_LIMITS, TIMERS } from "@doodle/protocol";
+import type { RateLimitConfig, TimerConfig } from "@doodle/protocol";
 import { z } from "zod";
 
 const integer = (min: number, max: number) => z.coerce.number().int().min(min).max(max);
@@ -19,6 +19,8 @@ const envSchema = z.object({
   DOODLE_FRAME_INTERVAL_MS: integer(1, 60_000).optional(),
   MOCK_JUDGE_DELAY_MS: integer(0, 60_000).optional(),
   MOCK_JUDGE_SEED: z.string().max(128).default("doodle"),
+  /** Test override: room:create / room:peek bucket size per IP (e2e opens many rooms from 127.0.0.1). */
+  DOODLE_CREATE_PER_IP_CAPACITY: integer(1, 100_000).optional(),
   MOCK_JUDGE_FAIL: z
     .string()
     .regex(/^(?:never|always|first-attempt|invalid|hang|rounds:[1-5](?:,[1-5])*)$/)
@@ -42,6 +44,7 @@ export function readConfig(raw: NodeJS.ProcessEnv = process.env) {
     "DOODLE_FRAME_INTERVAL_MS",
     "MOCK_JUDGE_DELAY_MS",
     "MOCK_JUDGE_SEED",
+    "DOODLE_CREATE_PER_IP_CAPACITY",
   ].some((key) => raw[key] !== undefined);
   const fast = env.DOODLE_FAST_TIMERS === "1";
   if (
@@ -98,6 +101,13 @@ export function readConfig(raw: NodeJS.ProcessEnv = process.env) {
     maxRooms: env.MAX_ROOMS,
     timers,
     frameInterval: env.DOODLE_FRAME_INTERVAL_MS ?? FRAME_INTERVAL_MS,
+    rateLimits: {
+      ...RATE_LIMITS,
+      createPerIp: {
+        ...RATE_LIMITS.createPerIp,
+        capacity: env.DOODLE_CREATE_PER_IP_CAPACITY ?? RATE_LIMITS.createPerIp.capacity,
+      },
+    } satisfies RateLimitConfig,
     mock: {
       delay: env.MOCK_JUDGE_DELAY_MS ?? timers.mockJudgeDelayMs,
       seed: env.MOCK_JUDGE_SEED,

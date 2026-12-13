@@ -1,4 +1,4 @@
-import { LIMITS } from "@doodle/protocol";
+import { LIMITS, RATE_LIMITS } from "@doodle/protocol";
 import { describe, expect, it } from "vitest";
 import { readConfig } from "../../src/config";
 import { materialize, mutate, newCanvas } from "../../src/core/canvas";
@@ -97,6 +97,11 @@ describe("room utilities", () => {
       /DOODLE_ALLOW_TEST_TIMERS/,
     );
     expect(() => readConfig({ MOCK_JUDGE_FAIL: "typo" })).toThrow();
+    expect(readConfig({}).rateLimits.createPerIp.capacity).toBe(RATE_LIMITS.createPerIp.capacity);
+    expect(readConfig({ DOODLE_CREATE_PER_IP_CAPACITY: "500" }).rateLimits.createPerIp.capacity).toBe(500);
+    expect(() => readConfig({ NODE_ENV: "production", DOODLE_CREATE_PER_IP_CAPACITY: "500" })).toThrow(
+      /DOODLE_ALLOW_TEST_TIMERS/,
+    );
     expect(() => readConfig({ PORT: "-1" })).toThrow();
   });
 });

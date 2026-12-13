@@ -1,5 +1,5 @@
 /** Bumped whenever a breaking change is made to commands, events or payload shapes. */
-export const PROTOCOL_VERSION = 1;
+export const PROTOCOL_VERSION = 2;
 
 /**
  * The single logical canvas. 4:3. Strokes are stored normalized (0..1 on both axes), so this
@@ -16,11 +16,11 @@ export const ROOM_CODE_LENGTH = 4;
 export const ROOM_CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
 
 export const ROUND_CHOICES = [1, 3, 5] as const;
-export const DRAW_TIME_CHOICES = [60, 90, 120] as const;
+export const DRAW_TIME_CHOICES = [45, 60, 90] as const;
 export const DEFAULT_ROUNDS = 3;
-export const DEFAULT_DRAW_TIME_SEC = 90;
+export const DEFAULT_DRAW_TIME_SEC = 60;
 
-export const WORD_OPTION_COUNT = 3;
+export const WORD_OPTION_COUNT = 4;
 
 /** Default timer values in milliseconds. The server can override these via env (tests). */
 export const TIMERS = {
@@ -35,7 +35,14 @@ export const TIMERS = {
   voteFreeDrawings: 4,
   voteCapMs: 60_000,
   /** AI judge time budget before the round is declared unscored. */
-  aiJudgeTimeoutMs: 20_000,
+  judgeTotalMs: 20_000,
+  judgeAttemptMs: 10_000,
+  voteCloseBeatMs: 2_000,
+  revealMs: 1_500,
+  silentReconnectMs: 5_000,
+  waitForPlayersMs: 60_000,
+  emptyRoomMs: 120_000,
+  mockJudgeDelayMs: 1_500,
   resultsMs: 10_000,
   /** Host disconnect -> host handover. */
   hostHandoverMs: 30_000,
@@ -43,7 +50,7 @@ export const TIMERS = {
   seatHoldMs: 120_000,
 } as const;
 
-export type TimerConfig = { [K in keyof typeof TIMERS]: number } & { drawingMsOverride?: number };
+export type TimerConfig = { -readonly [K in keyof typeof TIMERS]: number } & { drawingMsOverride?: number };
 
 export const LIMITS = {
   nicknameMin: 1,
@@ -54,7 +61,11 @@ export const LIMITS = {
   pointsPerBatchMax: 256,
   pointsPerStrokeMax: 2_000,
   strokesPerDrawingMax: 1_000,
-  pointsPerDrawingMax: 40_000,
+  pointsPerDrawingMax: 12_000,
+  ingestedPointsMax: 30_000,
+  baselineChunkBytes: 64 * 1024,
+  sendBudgetBytes: 512 * 1024,
+  deferredBudgetBytes: 1024 * 1024,
   strokeIdMax: 32,
   categoriesMax: 16,
   /** Socket.IO maxHttpBufferSize. */
@@ -80,15 +91,18 @@ export type RateLimitConfig = {
  * not a colour; the client paints it in the canvas surface colour.
  */
 export const PALETTE = [
-  { id: "ink", name: "Ink", hex: "#1F1B16" },
-  { id: "graphite", name: "Graphite", hex: "#7A7166" },
-  { id: "vermilion", name: "Vermilion", hex: "#D9452B" },
-  { id: "ochre", name: "Ochre", hex: "#D69A2D" },
-  { id: "moss", name: "Moss", hex: "#4F7A3A" },
-  { id: "indigo", name: "Indigo", hex: "#2F4A8A" },
+  { id: "ink", name: "Ink", hex: "#23201A" },
+  { id: "graphite", name: "Graphite", hex: "#55524C" },
+  { id: "vermilion", name: "Vermilion", hex: "#B5432A" },
+  { id: "ochre", name: "Ochre", hex: "#C8963E" },
+  { id: "moss", name: "Moss", hex: "#5B7A5A" },
+  { id: "slate", name: "Slate", hex: "#3E5C76" },
 ] as const;
 export type PaletteColorId = (typeof PALETTE)[number]["id"];
-export const PALETTE_IDS = PALETTE.map((c) => c.id) as unknown as readonly [PaletteColorId, ...PaletteColorId[]];
+export const PALETTE_IDS = PALETTE.map((c) => c.id) as unknown as readonly [
+  PaletteColorId,
+  ...PaletteColorId[],
+];
 
 /** Brush diameters in logical canvas pixels (see CANVAS), indexed by stroke `size`. */
 export const BRUSH_SIZES = [4, 10, 24] as const;
@@ -120,3 +134,8 @@ export function playerVoteDurationMs(
 
 /** Points per pick in player-vote and AI modes. */
 export const POINTS = { first: 2, second: 1 } as const;
+
+export const MIN_PLAYER_VOTERS = 3;
+export const RELAXED_SCALE = 1.5;
+export const AI_FALLBACKS = ["players_vote", "unscored"] as const;
+export const FRAME_INTERVAL_MS = 250;

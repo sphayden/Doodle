@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CANVAS,
+  MutationSchema,
   LIMITS,
   ROOM_CAP,
   TIMERS,
@@ -24,13 +25,18 @@ describe("player vote timer rule", () => {
     expect(playerVoteDurationMs(5)).toBe(23_000);
     expect(playerVoteDurationMs(10)).toBe(38_000);
     expect(playerVoteDurationMs(15)).toBe(53_000);
+    expect(playerVoteDurationMs(16)).toBe(56_000);
+    expect(playerVoteDurationMs(15) * 1.5).toBe(79_500);
+    expect(playerVoteDurationMs(16) * 1.5).toBe(84_000);
   });
   it("caps at 60 s", () => {
     expect(playerVoteDurationMs(18)).toBe(60_000);
     expect(playerVoteDurationMs(100)).toBe(60_000);
   });
   it("respects custom timer configs", () => {
-    expect(playerVoteDurationMs(6, { ...TIMERS, voteBaseMs: 100, votePerExtraDrawingMs: 10, voteCapMs: 115 })).toBe(115);
+    expect(
+      playerVoteDurationMs(6, { ...TIMERS, voteBaseMs: 100, votePerExtraDrawingMs: 10, voteCapMs: 115 }),
+    ).toBe(115);
   });
 });
 
@@ -44,20 +50,33 @@ describe("command schemas", () => {
   });
 
   it("uppercases room codes", () => {
-    expect(commandSchemas["room:join"].parse({ v: 1, roomCode: " abcd ", nickname: "Kit" }).roomCode).toBe("ABCD");
-    expect(commandSchemas["room:join"].safeParse({ v: 1, roomCode: "AB", nickname: "Kit" }).success).toBe(false);
+    expect(commandSchemas["room:join"].parse({ v: 1, roomCode: " abcd ", nickname: "Kit" }).roomCode).toBe(
+      "ABCD",
+    );
+    expect(commandSchemas["room:join"].safeParse({ v: 1, roomCode: "AB", nickname: "Kit" }).success).toBe(
+      false,
+    );
   });
 
   it("clamps slight overshoot and rejects NaN / bad tuples in stroke batches", () => {
-    const sb = commandSchemas["stroke:batch"];
-    const base = { roundId: "r1", strokeId: "s1", tool: "pen", color: "ink", size: 1, done: false };
-    const ok = sb.parse({ ...base, points: [[-0.01, 1.2], [0.5, 0.5, 0.7]] });
-    expect(ok.points).toEqual([[0, 1], [0.5, 0.5, 0.7]]);
+    const sb = MutationSchema;
+    const base = { kind: "points", strokeId: "s1", tool: "pen", colorId: "ink", sizeId: 1, done: false };
+    const ok = sb.parse({
+      ...base,
+      points: [
+        [-0.01, 1.02],
+        [0.5, 0.5, 0.7],
+      ],
+    });
+    expect(ok.kind === "points" && ok.points).toEqual([
+      [0, 1],
+      [0.5, 0.5, 0.7],
+    ]);
     expect(sb.safeParse({ ...base, points: [[NaN, 0]] }).success).toBe(false);
     expect(sb.safeParse({ ...base, points: [[0]] }).success).toBe(false);
     expect(sb.safeParse({ ...base, points: [[5, 5]] }).success).toBe(false);
-    expect(sb.safeParse({ ...base, color: "#fff", points: [] }).success).toBe(false);
-    expect(sb.safeParse({ ...base, size: 7, points: [] }).success).toBe(false);
+    expect(sb.safeParse({ ...base, colorId: "#fff", points: [] }).success).toBe(false);
+    expect(sb.safeParse({ ...base, sizeId: 7, points: [] }).success).toBe(false);
     const tooMany = Array.from({ length: LIMITS.pointsPerBatchMax + 1 }, () => [0.1, 0.1]);
     expect(sb.safeParse({ ...base, points: tooMany }).success).toBe(false);
   });
@@ -68,5 +87,41 @@ describe("command schemas", () => {
     expect(SettingsPatchSchema.safeParse({ drawTimeSec: 75 }).success).toBe(false);
     expect(SettingsPatchSchema.safeParse({ categories: ["dragons"] }).success).toBe(false);
     expect(SettingsPatchSchema.parse({ customWords: ["  Hot   Dog "] }).customWords).toEqual(["hot dog"]);
+  });
+});
+
+describe("frozen Stage 1 contract", () => {
+  it.each(Object.keys(commandSchemas) as (keyof typeof commandSchemas)[])(
+    "rejects unexpected keys and wrong top-level types for %s",
+    (name) => {
+      const schema = commandSchemas[name];
+      for (const value of [null, [], 1, undefined, { unknown: 1 }, JSON.parse('{"__proto__":true}')]) {
+        expect(schema.safeParse(value).success).toBe(false);
+      }
+    },
+  );
+
+  it("uses the restricted room alphabet, four options, exact times and exact fallback choices", () => {
+    expect(commandSchemas["room:peek"].safeParse({ roomCode: "ABO1" }).success).toBe(false);
+    expect(commandSchemas["room:peek"].safeParse({ roomCode: "A23Z" }).success).toBe(true);
+    for (const optionIndex of [0, 1, 2, 3]) {
+      expect(commandSchemas["vote:word"].safeParse({ roundId: "r", optionIndex }).success).toBe(true);
+    }
+    expect(commandSchemas["vote:word"].safeParse({ roundId: "r", optionIndex: 4 }).success).toBe(false);
+    for (const drawTimeSec of [45, 60, 90])
+      expect(SettingsPatchSchema.safeParse({ drawTimeSec }).success).toBe(true);
+    expect(SettingsPatchSchema.safeParse({ drawTimeSec: 120 }).success).toBe(false);
+    expect(SettingsPatchSchema.safeParse({ aiFallback: "players_vote", relaxedTimers: true }).success).toBe(
+      true,
+    );
+    expect(SettingsPatchSchema.safeParse({ aiFallback: "none" }).success).toBe(false);
+  });
+
+  it("rejects infinite and out-of-range coordinates and unknown nested mutation fields", () => {
+    const mut = { kind: "points", strokeId: "stroke", tool: "pen", colorId: "ink", sizeId: 0, done: true };
+    for (const points of [[[0.5, Infinity]], [[-0.051, 0.5]], [[0.5, 1.051]]]) {
+      expect(MutationSchema.safeParse({ ...mut, points }).success).toBe(false);
+    }
+    expect(MutationSchema.safeParse({ ...mut, points: [], pretend: 1 }).success).toBe(false);
   });
 });

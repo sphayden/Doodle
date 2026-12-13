@@ -8,6 +8,15 @@ export interface Logger {
   error(msg: string, data?: Record<string, unknown>): void;
 }
 
+export function errorDetails(error: unknown) {
+  if (!(error instanceof Error)) return { errorName: "NonError" };
+  return {
+    errorName: error.name,
+    errorMessage: error.message.slice(0, 512),
+    errorStack: error.stack?.split("\n").slice(1, 9).join("\n").slice(0, 2048),
+  };
+}
+
 /** Minimal structured (JSON lines) logger. */
 export function createLogger(level: LogLevel): Logger {
   const min = ORDER[level];

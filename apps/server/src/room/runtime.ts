@@ -9,6 +9,7 @@ import type { Member } from "../core/state";
 import { nextWake } from "../core/wake";
 import { JudgeOutputSchema } from "../judge/provider";
 import type { JudgeOutput, JudgeProvider } from "../judge/provider";
+import { errorDetails } from "../log";
 import type { Logger } from "../log";
 import type { GameSocket } from "../net/sessions";
 import { Fanout } from "./fanout";
@@ -24,7 +25,7 @@ function matchesSecret(candidate: Buffer, stored: string) {
 
 export class RoomRuntime {
   private readonly sockets = new Map<string, GameSocket>();
-  private readonly queue: { callback: () => void; reject?: () => void }[] = [];
+  private readonly queue: { callback: () => void; reject?: () => void; command?: string }[] = [];
   private running = false;
   private wake?: TimerHandle;
   private wakeAt = Infinity;
@@ -51,12 +52,12 @@ export class RoomRuntime {
     return this.wake !== undefined;
   }
 
-  run(callback: () => void, reject?: () => void) {
+  run(callback: () => void, reject?: () => void, command?: string) {
     if (this.disposed) {
       reject?.();
       return;
     }
-    this.queue.push({ callback, reject });
+    this.queue.push({ callback, reject, command });
     if (this.running) return;
     this.running = true;
     try {
@@ -69,9 +70,13 @@ export class RoomRuntime {
           if (this.disposed) return;
           this.arm();
           this.reconcileJudge();
-        } catch {
-          this.logger.error("Room job failed", { roomCode: this.state.code });
-          this.reject(job.reject);
+        } catch (error) {
+          this.logger.error("Room job failed", {
+            ...errorDetails(error),
+            roomCode: this.state.code,
+            command: job.command,
+          });
+          this.reject(job.reject, job.command);
           this.close();
           return;
         }
@@ -81,15 +86,20 @@ export class RoomRuntime {
     }
   }
 
-  private reject(reject?: () => void) {
+  private reject(reject?: () => void, command?: string) {
     try {
       reject?.();
-    } catch {
-      this.logger.error("Room rejection failed", { roomCode: this.state.code });
+    } catch (error) {
+      this.logger.error("Room rejection failed", {
+        ...errorDetails(error),
+        roomCode: this.state.code,
+        command,
+      });
     }
   }
 
   private command<T>(
+    command: string,
     ack: (result: T | AckError) => void,
     callback: (reply: (result: T | AckError) => void) => void,
   ) {
@@ -103,6 +113,7 @@ export class RoomRuntime {
       () => {
         if (!replied) ack(internal);
       },
+      command,
     );
   }
 
@@ -188,8 +199,14 @@ export class RoomRuntime {
     };
   }
 
-  join(socket: GameSocket, nickname: string, role: Role, ack: (result: SessionAck | AckError) => void) {
-    this.command(ack, (reply) => {
+  join(
+    socket: GameSocket,
+    nickname: string,
+    role: Role,
+    ack: (result: SessionAck | AckError) => void,
+    command: "room:create" | "room:join" = "room:join",
+  ) {
+    this.command(command, ack, (reply) => {
       const member = this.machine.join(nickname, role, secret(), secret(), this.clock.now());
       if ("ok" in member) {
         reply(member);
@@ -206,7 +223,7 @@ export class RoomRuntime {
     data: ParsedCommand<"session:resume">,
     ack: (result: SessionAck | AckError) => void,
   ) {
-    this.command(ack, (reply) => {
+    this.command("session:resume", ack, (reply) => {
       const token = Buffer.from(data.resumeToken);
       let member: Member | undefined;
       for (const candidate of this.state.members.values()) {
@@ -232,7 +249,7 @@ export class RoomRuntime {
   }
 
   dispatch(socket: GameSocket, action: Action, ack: (result: Reply) => void) {
-    this.command(ack, (reply) => {
+    this.command(action.name, ack, (reply) => {
       const member = this.find(socket);
       reply(
         member ? this.machine.dispatch(member, action, this.clock.now()) : { ok: false, code: "NOT_IN_ROOM" },
@@ -312,7 +329,7 @@ export class RoomRuntime {
     if (this.disposed) return;
     this.disposed = true;
     this.state.closed = true;
-    for (const job of this.queue.splice(0)) this.reject(job.reject);
+    for (const job of this.queue.splice(0)) this.reject(job.reject, job.command);
     this.clock.clearTimeout(this.wake);
     this.wake = undefined;
     this.wakeAt = Infinity;
@@ -321,8 +338,11 @@ export class RoomRuntime {
     for (const id of this.sockets.keys()) {
       try {
         this.unbind(id)?.emit("room:closed", { roomCode: this.state.code });
-      } catch {
-        this.logger.error("Room close notification failed", { roomCode: this.state.code });
+      } catch (error) {
+        this.logger.error("Room close notification failed", {
+          ...errorDetails(error),
+          roomCode: this.state.code,
+        });
       }
     }
     this.fanout.close();

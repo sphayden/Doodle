@@ -11,8 +11,10 @@ import type {
 import type { Server } from "socket.io";
 import type { Action } from "../core/machine";
 import type { Scheduler } from "../core/scheduler";
+import { errorDetails } from "../log";
 import type { Logger } from "../log";
 import type { Registry } from "../room/registry";
+import { ipKey } from "./ipKey";
 import { KeyedRateLimiter, TokenBucket } from "./rateLimit";
 import { trackSendBudget } from "./sendBudget";
 import type { GameSocket } from "./sessions";
@@ -42,6 +44,7 @@ export function gateway(
   io.on("connection", (socket) => {
     socket.data.sendBudget = trackSendBudget(socket);
     const clientIp = ip(socket, trustProxy);
+    const limiterKey = ipKey(clientIp);
     const general = new TokenBucket(limits.general.capacity, limits.general.refillPerSec, now);
     const strokes = new TokenBucket(limits.strokes.capacity, limits.strokes.refillPerSec, now);
     socket.onAny((name: string, ...args: unknown[]) => {
@@ -54,6 +57,7 @@ export function gateway(
           socket.emit("server:error", error);
         }
       };
+      const roomCode = socket.data.binding?.roomCode;
       try {
         if (name === "canvas:mut") {
           const raw = args[0] as { mut?: { points?: unknown[] } } | null | undefined;
@@ -76,7 +80,7 @@ export function gateway(
           return;
         }
         const command = name as CommandName;
-        if ((command === "room:create" || command === "room:peek") && !keyed.take(clientIp)) {
+        if ((command === "room:create" || command === "room:peek") && !keyed.take(limiterKey)) {
           respond(limited);
           return;
         }
@@ -103,7 +107,13 @@ export function gateway(
               respond({ ok: false, code: "LIMIT_EXCEEDED" } satisfies AckError);
               return;
             }
-            room.join(socket, (data as ParsedCommand<"room:create">).nickname, "player", respond);
+            room.join(
+              socket,
+              (data as ParsedCommand<"room:create">).nickname,
+              "player",
+              respond,
+              "room:create",
+            );
           } else if (command === "room:join") {
             const join = data as ParsedCommand<"room:join">;
             const room = rooms.rooms.get(join.roomCode);
@@ -130,17 +140,25 @@ export function gateway(
           }
           room.dispatch(socket, { name: command, data } as Action, respond);
         }
-      } catch {
-        log.error("Socket handler failed", { command: known.has(name) ? name : "unknown" });
+      } catch (error) {
+        log.error("Socket handler failed", {
+          ...errorDetails(error),
+          command: known.has(name) ? name : "unknown",
+          roomCode,
+        });
         respond({ ok: false, code: "INTERNAL" } satisfies AckError);
       }
     });
     socket.on("disconnect", () => {
+      const binding = socket.data.binding;
       try {
-        const binding = socket.data.binding;
         if (binding) rooms.rooms.get(binding.roomCode)?.disconnect(socket);
-      } catch {
-        log.error("Disconnect handler failed");
+      } catch (error) {
+        log.error("Disconnect handler failed", {
+          ...errorDetails(error),
+          command: "disconnect",
+          roomCode: binding?.roomCode,
+        });
       }
     });
   });

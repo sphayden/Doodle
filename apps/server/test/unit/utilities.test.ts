@@ -4,6 +4,7 @@ import { readConfig } from "../../src/config";
 import { materialize, mutate, newCanvas } from "../../src/core/canvas";
 import { FakeScheduler } from "../../src/core/scheduler";
 import { standings, tally } from "../../src/core/scoring";
+import { ipKey } from "../../src/net/ipKey";
 import { KeyedRateLimiter, TokenBucket } from "../../src/net/rateLimit";
 import { point } from "../helpers/points";
 
@@ -151,4 +152,15 @@ it("accumulates standings across rounds and shares place after the cumulative fi
     ["C", 2, 1, 2],
     ["D", 2, 0, 4],
   ]);
+});
+
+it("uses one bucket for an IPv6 /64 and one key for IPv4 and mapped IPv6", () => {
+  const limiter = new KeyedRateLimiter(1, 1, () => 0);
+  expect(limiter.take(ipKey("2001:DB8:0042::1"))).toBe(true);
+  expect(limiter.take(ipKey("2001:db8:42:0:abcd::99"))).toBe(false);
+  expect(limiter.take(ipKey("2001:db8:42:1::1"))).toBe(true);
+  expect(limiter.take(ipKey("192.0.2.5"))).toBe(true);
+  expect(limiter.take(ipKey("::ffff:192.0.2.5"))).toBe(false);
+  expect(limiter.take(ipKey("0:0:0:0:0:FFFF:C000:205"))).toBe(false);
+  expect(ipKey("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
 });

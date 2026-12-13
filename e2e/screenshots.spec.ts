@@ -3,8 +3,17 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
-  byId, chooseSettings, closeAll, createRoom, drawStroke, ids, joinRoom, newPlayer, startGame,
-  submitDrawing, voteFirstWord,
+  byId,
+  chooseSettings,
+  closeAll,
+  createRoom,
+  drawStroke,
+  ids,
+  joinRoom,
+  newPlayer,
+  startGame,
+  submitDrawing,
+  voteFirstWord,
 } from "./fixtures/game";
 
 /**
@@ -23,7 +32,8 @@ test("capture key screens @phone", async ({ browser }, info) => {
   const a = await newPlayer(browser, options);
   const b = await newPlayer(browser, options);
   const c = await newPlayer(browser, options);
-  const shot = (page: Page, name: string) => page.screenshot({ path: join(out, `${name}.png`), fullPage: false });
+  const shot = (page: Page, name: string) =>
+    page.screenshot({ path: join(out, `${name}.png`), fullPage: false });
   try {
     await a.page.goto("/");
     await expect(byId(a.page, ids.landing)).toBeVisible();

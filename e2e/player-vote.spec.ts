@@ -1,8 +1,17 @@
 import { expect, test } from "@playwright/test";
 import type { Page } from "@playwright/test";
 import {
-  byId, chooseSettings, closeAll, createRoom, drawStroke, ids, joinRoom, newPlayer, startGame,
-  submitDrawing, voteFirstWord,
+  byId,
+  chooseSettings,
+  closeAll,
+  createRoom,
+  drawStroke,
+  ids,
+  joinRoom,
+  newPlayer,
+  startGame,
+  submitDrawing,
+  voteFirstWord,
 } from "./fixtures/game";
 
 async function castBallot(page: Page) {

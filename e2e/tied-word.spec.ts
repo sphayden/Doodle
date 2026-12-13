@@ -1,8 +1,19 @@
 import { expect, test } from "@playwright/test";
-import { byId, chooseSettings, closeAll, createRoom, ids, joinRoom, newPlayer, startGame } from "./fixtures/game";
+import {
+  byId,
+  chooseSettings,
+  closeAll,
+  createRoom,
+  ids,
+  joinRoom,
+  newPlayer,
+  startGame,
+} from "./fixtures/game";
 
 // Approved-plan acceptance: word voting "including a tied vote".
-test("a tied word vote shows the tie overlay and both clients reveal the same server pick", async ({ browser }) => {
+test("a tied word vote shows the tie overlay and both clients reveal the same server pick", async ({
+  browser,
+}) => {
   const a = await newPlayer(browser);
   const b = await newPlayer(browser);
   try {

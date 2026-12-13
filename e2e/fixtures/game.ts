@@ -72,7 +72,9 @@ export async function drawStroke(page: Page, offset = 0) {
   await page.mouse.move(x, y);
   await page.mouse.down();
   for (let step = 1; step <= 12; step++) {
-    await page.mouse.move(x + step * box.width * 0.03, y + (step % 2 ? 1 : -1) * box.height * 0.08, { steps: 2 });
+    await page.mouse.move(x + step * box.width * 0.03, y + (step % 2 ? 1 : -1) * box.height * 0.08, {
+      steps: 2,
+    });
   }
   await page.mouse.up();
 }

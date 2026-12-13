@@ -1,6 +1,14 @@
 import { expect, test } from "@playwright/test";
 import {
-  byId, chooseSettings, closeAll, createRoom, drawStroke, ids, joinRoom, newPlayer, startGame,
+  byId,
+  chooseSettings,
+  closeAll,
+  createRoom,
+  drawStroke,
+  ids,
+  joinRoom,
+  newPlayer,
+  startGame,
   voteFirstWord,
 } from "./fixtures/game";
 

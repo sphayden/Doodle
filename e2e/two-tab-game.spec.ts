@@ -1,7 +1,16 @@
 import { expect, test } from "@playwright/test";
 import {
-  byId, chooseSettings, closeAll, createRoom, drawStroke, ids, joinRoom, newPlayer, startGame,
-  submitDrawing, voteFirstWord,
+  byId,
+  chooseSettings,
+  closeAll,
+  createRoom,
+  drawStroke,
+  ids,
+  joinRoom,
+  newPlayer,
+  startGame,
+  submitDrawing,
+  voteFirstWord,
 } from "./fixtures/game";
 
 // Milestone 1 definition of done: a full game in two tabs with the mock judge.

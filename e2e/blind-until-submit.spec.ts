@@ -1,7 +1,17 @@
 import { expect, test } from "@playwright/test";
 import {
-  byId, chooseSettings, closeAll, createRoom, drawStroke, ids, joinRoom, newPlayer, recordFrames,
-  startGame, submitDrawing, voteFirstWord,
+  byId,
+  chooseSettings,
+  closeAll,
+  createRoom,
+  drawStroke,
+  ids,
+  joinRoom,
+  newPlayer,
+  recordFrames,
+  startGame,
+  submitDrawing,
+  voteFirstWord,
 } from "./fixtures/game";
 
 const strokeEvents = /"canvas:(frame|baseline)"/;

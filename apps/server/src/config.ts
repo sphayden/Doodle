@@ -20,7 +20,7 @@ const envSchema = z.object({
   MOCK_JUDGE_DELAY_MS: integer(0, 60_000).optional(),
   MOCK_JUDGE_SEED: z.string().max(128).default("doodle"),
   /** Test override: room:create / room:peek bucket size per IP (e2e opens many rooms from 127.0.0.1). */
-  DOODLE_CREATE_PER_IP_CAPACITY: integer(1, 100_000).optional(),
+  DOODLE_CREATE_PER_IP_CAPACITY: integer(1, 10_000).optional(),
   MOCK_JUDGE_FAIL: z
     .string()
     .regex(/^(?:never|always|first-attempt|invalid|hang|rounds:[1-5](?:,[1-5])*)$/)
@@ -38,6 +38,10 @@ const timerVars = Object.keys(TIMERS).map(
 
 export function readConfig(raw: NodeJS.ProcessEnv = process.env) {
   const env = envSchema.parse(raw);
+  if (env.NODE_ENV === "production" && env.DOODLE_CREATE_PER_IP_CAPACITY !== undefined) {
+    // Never allowed in production, even with DOODLE_ALLOW_TEST_TIMERS=1: it weakens abuse limits.
+    throw new Error("DOODLE_CREATE_PER_IP_CAPACITY is a test-only override and is refused in production");
+  }
   const tuned = [
     ...timerVars.map(([, key]) => key),
     "DOODLE_DRAWING_MS",

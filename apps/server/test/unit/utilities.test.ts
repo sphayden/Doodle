@@ -100,8 +100,17 @@ describe("room utilities", () => {
     expect(readConfig({}).rateLimits.createPerIp.capacity).toBe(RATE_LIMITS.createPerIp.capacity);
     expect(readConfig({ DOODLE_CREATE_PER_IP_CAPACITY: "500" }).rateLimits.createPerIp.capacity).toBe(500);
     expect(() => readConfig({ NODE_ENV: "production", DOODLE_CREATE_PER_IP_CAPACITY: "500" })).toThrow(
-      /DOODLE_ALLOW_TEST_TIMERS/,
+      /refused in production/,
     );
+    expect(() =>
+      readConfig({
+        NODE_ENV: "production",
+        DOODLE_ALLOW_TEST_TIMERS: "1",
+        DOODLE_CREATE_PER_IP_CAPACITY: "500",
+      }),
+    ).toThrow(/refused in production/);
+    expect(() => readConfig({ DOODLE_CREATE_PER_IP_CAPACITY: "0" })).toThrow();
+    expect(() => readConfig({ DOODLE_CREATE_PER_IP_CAPACITY: "10001" })).toThrow();
     expect(() => readConfig({ PORT: "-1" })).toThrow();
   });
 });

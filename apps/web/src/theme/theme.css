@@ -898,3 +898,95 @@ legend {
       minmax(0, 1fr);
   }
 }
+
+.connection-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  background: var(--overlay);
+  pointer-events: none;
+}
+.connection-banner {
+  text-align: center;
+}
+.connection-banner button {
+  pointer-events: auto;
+}
+.toast {
+  position: fixed;
+  inset: auto auto var(--space-2) var(--space-2);
+  z-index: 3;
+  max-inline-size: calc(100% - 2 * var(--space-2));
+  margin: 0;
+}
+[data-layout="compact"] .toast {
+  inset: max(var(--space-1), env(safe-area-inset-top)) var(--space-1) auto;
+  margin-inline: auto;
+}
+.canvas-surface {
+  aspect-ratio: var(--canvas-ratio);
+}
+.shell:has([data-editing="true"]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100dvh;
+  overflow: clip;
+}
+[data-editing="true"],
+[data-editing="true"] > .stack {
+  block-size: 100%;
+  min-block-size: 0;
+}
+[data-editing="true"] > .stack {
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+[data-editing="true"] .drawing-editor {
+  align-items: stretch;
+}
+[data-editing="true"] .drawing-board {
+  display: grid;
+  place-items: center;
+  container-type: size;
+}
+[data-editing="true"] .canvas-surface {
+  inline-size: min(100cqw, 100cqh * var(--canvas-ratio));
+}
+[data-editing="true"] .drawing-tools {
+  align-content: start;
+  overflow-y: auto;
+}
+[data-layout="compact"] .topbar-round {
+  display: none;
+}
+[data-layout="compact"] [data-editing="true"] .drawing-editor {
+  grid-template-rows: minmax(0, 1fr) auto;
+}
+[data-layout="compact"] [data-editing="true"] > .stack,
+[data-layout="compact"] [data-editing="true"] .drawing-tools {
+  gap: var(--space-half);
+}
+[data-editing="true"] .blind-note {
+  padding: var(--space-half) var(--space-1);
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .shell:has([data-editing="true"]) .topbar {
+    min-block-size: var(--tap);
+    padding: var(--space-half) var(--space-2);
+  }
+  [data-editing="true"].round-screen {
+    padding: var(--space-half) var(--space-2);
+  }
+  [data-editing="true"] > .stack {
+    gap: var(--space-half);
+  }
+  [data-editing="true"] .round-heading h1 {
+    font-size: var(--text-title);
+  }
+  [data-layout="compact"] [data-editing="true"] .drawing-editor {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  [data-editing="true"] .drawing-tools {
+    gap: var(--space-half);
+  }
+}

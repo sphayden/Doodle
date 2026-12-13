@@ -2,9 +2,10 @@ import type { PeekAck, RoomSnapshot, SessionAck, Standing } from "@doodle/protoc
 import { useMemo, useSyncExternalStore } from "react";
 
 export type Exit = "full" | "locked" | "missing" | "kicked" | "closed" | "otherTab" | "takeover" | "updated";
-type RoomState = {
+export type RoomState = {
   code: string | null;
   connection: "idle" | "connecting" | "online" | "reconnecting" | "offline" | "syncing";
+  lostAt: number | null;
   session: Pick<SessionAck, "roomCode" | "memberId"> | null;
   snapshot: RoomSnapshot | null;
   pensDown: RoomSnapshot | null;
@@ -21,6 +22,7 @@ export function initialRoom(code: string | null): RoomState {
   return {
     code,
     connection: "idle",
+    lostAt: null,
     session: null,
     snapshot: null,
     pensDown: null,
@@ -34,6 +36,8 @@ export function initialRoom(code: string | null): RoomState {
   };
 }
 
+const toastDurationMs = 4000;
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
 let state = initialRoom(null);
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -48,6 +52,14 @@ export function getRoom() {
 }
 
 export function updateRoom(patch: Partial<RoomState>) {
+  if (patch.connection !== undefined && patch.lostAt === undefined) {
+    if (patch.connection === "online" || patch.connection === "idle") patch.lostAt = null;
+    else if (state.connection === "online" && state.snapshot) patch.lostAt = performance.now();
+  }
+  if (patch.toast !== undefined) {
+    clearTimeout(toastTimer);
+    if (patch.toast) toastTimer = setTimeout(() => updateRoom({ toast: null }), toastDurationMs);
+  }
   state = { ...state, ...patch };
   for (const listener of listeners) listener();
 }

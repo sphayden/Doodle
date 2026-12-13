@@ -7,7 +7,6 @@ import { Dialog } from "../components/Dialog";
 import { getRoom, useRoom } from "../room/roomStore";
 import { drawingOutbox as outbox } from "../room/outbox";
 import { errorText, send } from "../room/socket";
-import { useDrawingWakeLock } from "./drawingWakeLock";
 import { screenFor } from "../screen";
 import { ids } from "../testids";
 import { LiveGrid } from "./LiveGrid";
@@ -219,7 +218,6 @@ const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cuto
 export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?: boolean }) {
   const time = useServerTime();
   const { view, roundId, startsAt, deadlineAt } = room;
-  useDrawingWakeLock(!locked && room.you.inRound && !room.you.submitted);
   if (view.phase !== "drawing" || !roundId || startsAt === null || deadlineAt === null) return null;
   const screen = locked ? "timesUp" : screenFor(room, time);
   if (screen === "reveal") return <WordReveal result={view.wordResult} remaining={startsAt - time} />;

@@ -31,3 +31,23 @@ Server environment settings include `PORT`, `HOST`, `CORS_ORIGIN` (comma-separat
 The room owns one coalescing flush handle. Its pending live frame lists are per binding so the deferred budget can charge each recipient’s queued work and scroll-out can discard that binding’s frames immediately. The lists share mutation payload references.
 
 The default frame interval and browser blank check are Stage 2 gates. Browser UI, browser end-to-end tests, and Docker/CI packaging are later stages.
+
+### Chunk 2 browser checkpoints
+
+D22b ran in system Chromium using the shipped canvas renderer and the frozen `hasVisibleMark`. Each layout/DPR pair rendered eight stage-1 fixtures and the first 320 drawings from its seed 41267 corpus. The browser check counted a backing-store pixel with alpha ≥128 as ink. Counts below compare that observation to the shared function that gates Submit.
+
+| Viewport | Canvas CSS width | DPR | False blanks | False visibles |
+| --- | ---: | ---: | ---: | ---: |
+| Phone portrait, 390 × 844 | 356 | 1 | 0 | 23 |
+| Phone portrait, 390 × 844 | 356 | 2 | 0 | 7 |
+| Phone portrait, 390 × 844 | 356 | 3 | 0 | 3 |
+| Phone landscape, 844 × 390 | 520 | 1 | 0 | 13 |
+| Phone landscape, 844 × 390 | 520 | 2 | 0 | 3 |
+| Phone landscape, 844 × 390 | 520 | 3 | 1 | 2 |
+| Desktop, 1280 × 800 | 736 | 1 | 0 | 5 |
+| Desktop, 1280 × 800 | 736 | 2 | 0 | 1 |
+| Desktop, 1280 × 800 | 736 | 3 | 1 | 1 |
+
+The 2,952 comparisons produced two false blanks and 58 false visibles. With fixtures first and zero-based indexing, sample 57 was a false blank at landscape and desktop DPR 3, and sample 230 was a false visible at every DPR 3 size. This fails the D22b authority gate. A joint decision on the candidate or rendering contract is needed before rerunning both stages. This chunk uses the frozen shared gate for Submit as specified.
+
+D29 loopback diagnostic at the interim 250 ms fan-out default used one desktop drawer and one phone-sized Chromium watcher on the same machine. Twelve isolated pointer-down dots were timed on the shared system clock through the first animation-frame callback that observed ink on the remote canvas. Nearest-rank p50 was 277 ms, p95 and max were 286 ms, and all 12 appeared. This measured canvas readback, with no compositor presentation measurement or queue high-water capture. The representative LAN workload, repetitions and interval comparison remain pending. Browser capture batches held strokes every 50 ms and flushes on pointer-up.

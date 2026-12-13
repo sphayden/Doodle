@@ -47,6 +47,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 60_000,
     env: {
+      NODE_ENV: "test",
       PORT: String(port),
       HOST: "127.0.0.1",
       LOG_LEVEL: "warn",

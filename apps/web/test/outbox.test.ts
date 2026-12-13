@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { LIMITS } from "@doodle/protocol";
 import type { Mutation, RoomSnapshot } from "@doodle/protocol";
 import { Outbox } from "../src/room/outbox";
 
@@ -116,4 +117,38 @@ it("merges only queued updates for the same stroke when the send window is full"
   for (const reply of replies) reply();
   expect(await ready).toBe(true);
   expect(outbox.accepted.strokes[0]?.points).toHaveLength(6);
+});
+
+it("never merges queued updates past the protocol batch limit", async () => {
+  const outbox = new Outbox();
+  outbox.update(drawing());
+  const replies: (() => void)[] = [];
+  const send = vi.fn<Parameters<Outbox["bind"]>[0]>(
+    () => new Promise((resolve) => replies.push(() => resolve({ ok: true }))),
+  );
+  outbox.bind(send, [], 0);
+  for (let i = 0; i < 4; i++) outbox.push(points(i / 100)); // fills the in-flight window
+  const run = (count: number): Mutation => ({
+    kind: "points",
+    strokeId: "stroke",
+    tool: "pen",
+    colorId: "ink",
+    sizeId: 0,
+    points: Array.from({ length: count }, (_, i) => [i / 1000, 0.5] as [number, number]),
+    done: false,
+  });
+  outbox.push(run(LIMITS.pointsPerBatchMax));
+  outbox.push(run(1)); // would exceed the limit if merged into the previous one
+  outbox.push(run(1)); // fits into the one-point tail
+  while (send.mock.calls.length < 6) {
+    const before = send.mock.calls.length;
+    replies.shift()?.();
+    await vi.waitFor(() => expect(send.mock.calls.length).toBeGreaterThan(before));
+  }
+  expect(send.mock.calls).toHaveLength(6);
+  const lengths = send.mock.calls.map(([payload]) =>
+    payload.mut.kind === "points" ? payload.mut.points.length : 0,
+  );
+  expect(Math.max(...lengths)).toBe(LIMITS.pointsPerBatchMax);
+  expect(lengths.slice(4)).toEqual([LIMITS.pointsPerBatchMax, 2]);
 });

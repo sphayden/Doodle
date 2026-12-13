@@ -1,28 +1,33 @@
-# Doodle rebuild — notes
+# Doodle rebuild notes
 
-Ground-up rebuild of Doodle (multiplayer drawing game) on the orphan branch `rebuild`.
-Nothing from the old app is reused. The brief lives outside the repo (SPEC.md); this file
-records decisions, known gaps and how to run things.
+Stage 1 implements the protocol and server on the `rebuild` branch. The brief and frozen Revision 3 plan are the source of truth. The server and protocol use TypeScript source in development, and esbuild packages the server for production.
 
-## How to run
+## Run and verify
 
 ```sh
-corepack enable            # uses pnpm@10.34.6 from package.json
 pnpm install --frozen-lockfile
 pnpm typecheck
 pnpm lint
-pnpm test                  # Vitest: unit + multi-client Socket.IO integration
-pnpm dev                   # server on :3000 (tsx watch)
-pnpm build                 # bundles apps/server to apps/server/dist
-pnpm check-pins            # fails if any dependency version is not exact
+pnpm test
+pnpm check-pins
+pnpm build
+pnpm dev
 ```
 
-Node 24 (`.nvmrc` = 24.22.3). All dependency versions are exact (`.npmrc` save-exact).
+Node 24.22.3 and pnpm 10.34.6 are pinned. The workspace uses the sibling `.pnpm-store` directory and requires exact versions. The Stage 2 and 3 package pins are in the lockfile. The registry engine and peer checks matched Node 24, React 19.3, Vite 8 and ESLint 10. Perfect Freehand 1.2.3, UQR and the three font packages declared no engine or peer constraints. Prettier requires Node 14+, Playwright 20+, and the React Hooks plugin 18+.
 
-## Layout
+`pnpm dev` runs the server on port 3000. `pnpm --filter @doodle/server start` runs the bundle. `GET /healthz` returns the live room count and uptime. If `WEB_DIST` is present at startup, the server serves its assets and returns its index at `/` and valid `/r/:CODE` paths. The web workspace currently contains its pinned manifest.
 
-- `packages/protocol` — zod schemas for every command/event, inferred types, constants
-  (`CANVAS`, `ROOM_CAP`, timers, palette, limits). Consumed as TypeScript source
-  (`exports` points at `src/index.ts`); the server bundle inlines it.
-- `apps/server` — Node + Socket.IO. Transport-free room core (`src/game/`) driven by a
-  scheduler, wired to sockets in `src/socket.ts`.
+Server environment settings include `PORT`, `HOST`, `CORS_ORIGIN` (comma-separated HTTP origins), `TRUST_PROXY`, `WEB_DIST`, `LOG_LEVEL` and `MAX_ROOMS`. Use `DOODLE_FAST_TIMERS=1` for short test phases, or override individual timers with names such as `DOODLE_DRAWING_MS`, `DOODLE_WORD_VOTE_MS` and `DOODLE_HOST_HANDOVER_MS`. Mock judge options include `MOCK_JUDGE_FAIL` (`never`, `always`, `first-attempt`, `invalid`, `hang`, or `rounds:1,3`) and `MOCK_JUDGE_HEALTH`. Test timer and mock overrides require `DOODLE_ALLOW_TEST_TIMERS=1` in production.
+
+## Rendering and traffic checkpoints
+
+- `pnpm test` writes the D22b raster screen to `test-results/blank-parity.json`. The Perfect Freehand outline candidate advances under the frozen decision rule. Stage 2 still needs to compare the same contract with actual browser paint and Submit state across layouts and pixel ratios.
+- `pnpm bench:fanout` runs the headless D29 screen with 16 clients, a 50 ms outbox, and five 60 s trials at 250, 200, 150 and 100 ms. It writes latency percentiles, Engine.IO application message bytes/count, process CPU and queue high-water marks to `test-results/fanout.json`. `DOODLE_BENCH_DURATION_MS`, `DOODLE_BENCH_REPEATS` and `DOODLE_BENCH_INTERVALS` can shorten a diagnostic run. Stage 2 measures generation-to-visible-paint before changing the 250 ms default.
+- The client declares visible peers with `canvas:view` on drawing entry and after resume. The session ack carries the author’s own cursor and canvas. A viewer must assemble the newest baseline before applying contiguous frames.
+
+## Deviations from joint plan
+
+The room owns one coalescing flush handle. Its pending live frame lists are per binding so the deferred budget can charge each recipient’s queued work and scroll-out can discard that binding’s frames immediately. The lists share mutation payload references.
+
+The default frame interval and browser blank check are Stage 2 gates. Browser UI, browser end-to-end tests, and Docker/CI packaging are later stages.

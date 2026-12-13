@@ -1,4 +1,5 @@
 const tokenKey = (code: string) => `doodle:token:${code}`;
+const lastRoomKey = "doodle:lastRoomCode";
 const proofKey = (code: string) => `doodle:proof:${code}`;
 
 function read(storage: "localStorage" | "sessionStorage", key: string) {
@@ -28,7 +29,7 @@ export function loadCredentials(code: string) {
 export function saveSession(code: string, nickname: string, token: string) {
   write("sessionStorage", tokenKey(code), token);
   write("sessionStorage", proofKey(code), null);
-  write("localStorage", "doodle:lastRoomCode", code);
+  write("localStorage", lastRoomKey, code);
   write("localStorage", "doodle:nickname", nickname);
 }
 
@@ -39,7 +40,11 @@ export function saveProof(code: string, proof: string | null) {
 export function clearCredentials(code: string) {
   write("sessionStorage", tokenKey(code), null);
   saveProof(code, null);
+  if (read("localStorage", lastRoomKey) === code) write("localStorage", lastRoomKey, null);
 }
 
 export const rememberedNickname = () => read("localStorage", "doodle:nickname") ?? "";
-export const lastRoomCode = () => read("localStorage", "doodle:lastRoomCode");
+export function lastRoomCode() {
+  const code = read("localStorage", lastRoomKey);
+  return code && read("sessionStorage", tokenKey(code)) ? code : null;
+}

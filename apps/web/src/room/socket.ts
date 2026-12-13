@@ -21,7 +21,7 @@ import {
   resetLive,
 } from "../canvas/canvasStore";
 import { drawingOutbox } from "./outbox";
-import { navigate, roomCode } from "../route";
+import { gameInProgress, navigate, roomCode } from "../route";
 import { getRoom, initialRoom, updateRoom } from "./roomStore";
 import type { Exit } from "./roomStore";
 import { clearCredentials, loadCredentials, saveProof, saveSession } from "./session";
@@ -249,7 +249,13 @@ function open(code: string | null) {
   client.on("room:snapshot", (value) => {
     if (client === socket && getRoom().session?.roomCode === value.roomCode) snapshot(value);
   });
-  drawingOutbox.onFailure = (code) => updateRoom({ toast: errorText(code) });
+  drawingOutbox.onFailure = (code) => {
+    if (code === "NETWORK" || code === "OUT_OF_SEQUENCE") {
+      // The next resume supplies the authoritative cursor if an acknowledgement was lost.
+      client.disconnect();
+      client.connect();
+    } else updateRoom({ toast: errorText(code) });
+  };
   const liveEventAllowed = (roundId: string) => {
     const { snapshot, connection } = getRoom();
     return (
@@ -328,7 +334,13 @@ export function initRoomClient() {
   initialized = true;
   const route = () => {
     const code = roomCode(location.pathname);
-    if (!socket || getRoom().code !== code) open(code);
+    const current = getRoom();
+    if (socket && current.code === code) return;
+    if (gameInProgress(current.snapshot) && !window.confirm("Leave the game?")) {
+      history.pushState(null, "", `/r/${current.code}`);
+      return;
+    }
+    open(code);
   };
   window.addEventListener("popstate", route);
   window.addEventListener("pagehide", () => {

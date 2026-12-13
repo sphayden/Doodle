@@ -1,6 +1,6 @@
 import { BRUSH_SIZES, hasVisibleMark, PALETTE, TIMERS } from "@doodle/protocol";
 import type { RoomSnapshot, Stroke } from "@doodle/protocol";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { memo, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Surface } from "../canvas/Surface";
 import { useCapture } from "../canvas/capture";
 import { Dialog } from "../components/Dialog";
@@ -14,7 +14,7 @@ import { LiveGrid } from "./LiveGrid";
 import { RoundClock, useServerTime } from "./RoundClock";
 import { WordReveal } from "./WordVote";
 
-function Editor({ roundId }: { roundId: string }) {
+const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cutoff: number }) {
   const [tool, setTool] = useState<Stroke["tool"]>("pen");
   const [color, setColor] = useState<Stroke["color"]>(PALETTE[0].id);
   const [size, setSize] = useState<Stroke["size"]>(1);
@@ -22,7 +22,8 @@ function Editor({ roundId }: { roundId: string }) {
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const online = useRoom((state) => state.connection === "online");
-  const capture = useCapture({ tool, color, size }, !dialog && !pending);
+  const brush = useMemo(() => ({ tool, color, size }), [tool, color, size]);
+  const capture = useCapture(brush, !dialog && !pending, cutoff);
   useSyncExternalStore(outbox.preview.subscribe, outbox.preview.getSnapshot);
   const strokes = outbox.preview.strokes;
   const visible = useMemo(() => hasVisibleMark(strokes), [strokes]);
@@ -213,7 +214,7 @@ function Editor({ roundId }: { roundId: string }) {
       )}
     </div>
   );
-}
+});
 
 export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?: boolean }) {
   const time = useServerTime();
@@ -239,7 +240,7 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
       time - (member.awaySince ?? time) >= TIMERS.silentReconnectMs,
   );
   return (
-    <section className="round-screen stack" data-testid={ids.drawing}>
+    <section className="round-screen stack" data-editing={screen === "drawing"} data-testid={ids.drawing}>
       <div className="stack" data-testid={stateId}>
         <header className="round-heading">
           <div>
@@ -272,7 +273,7 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
             </p>
           </div>
         ) : screen === "drawing" ? (
-          <Editor key={roundId} roundId={roundId} />
+          <Editor key={roundId} roundId={roundId} cutoff={end} />
         ) : (
           room.you.canSeeLive && (
             <>

@@ -1,4 +1,5 @@
 import { RoomCodeSchema } from "@doodle/protocol";
+import type { RoomSnapshot } from "@doodle/protocol";
 
 export function roomCode(path: string) {
   const match = /^\/r\/([^/]+)\/?$/.exec(path);
@@ -15,4 +16,8 @@ export function navigate(path: string, state: { roomCode?: string } | null = nul
   if (location.pathname === path) return;
   history.pushState(state, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
+}
+
+export function gameInProgress(snapshot: RoomSnapshot | null) {
+  return !!snapshot && snapshot.phase !== "lobby" && snapshot.phase !== "gameOver";
 }

@@ -59,6 +59,7 @@ test("two tabs play a full game with the mock judge @phone", async ({ browser },
     await byId(a, ids.lobby).click();
     await expect(byId(a, ids.lobbyScreen)).toBeVisible();
     await expect(byId(b, ids.lobbyScreen)).toBeVisible();
+    await expect(byId(a, ids.lastGame)).toBeVisible();
     await expect(byId(b, ids.lastGame)).toBeVisible();
   } finally {
     await context.close();

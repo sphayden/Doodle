@@ -114,3 +114,41 @@ describe("room utilities", () => {
     expect(() => readConfig({ PORT: "-1" })).toThrow();
   });
 });
+
+it("accumulates standings across rounds and shares place after the cumulative first-pick tiebreak", () => {
+  const rows = ["A", "B", "C", "D"].map((name, i) => ({
+    entryId: name,
+    memberId: name,
+    nickname: name,
+    submittedAt: i,
+    blank: false,
+    kicked: false,
+    hidden: false,
+  }));
+  const rounds = [
+    tally(rows, [{ first: "A", second: "D" }]),
+    tally(rows, [{ first: "B", second: "D" }]),
+    tally(rows, [{ first: "C", second: "A" }]),
+  ];
+  expect(
+    standings(rounds.slice(0, 2), []).map(({ memberId, total, firstPicks, rank }) => [
+      memberId,
+      total,
+      firstPicks,
+      rank,
+    ]),
+  ).toEqual([
+    ["A", 2, 1, 1],
+    ["B", 2, 1, 1],
+    ["D", 2, 0, 3],
+    ["C", 0, 0, 4],
+  ]);
+  expect(
+    standings(rounds, []).map(({ memberId, total, firstPicks, rank }) => [memberId, total, firstPicks, rank]),
+  ).toEqual([
+    ["A", 3, 1, 1],
+    ["B", 2, 1, 2],
+    ["C", 2, 1, 2],
+    ["D", 2, 0, 4],
+  ]);
+});

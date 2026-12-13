@@ -77,6 +77,7 @@ export interface RoomState {
   deadlineAt?: number;
   waitingAt?: number;
   hostId?: string;
+  lastHostId?: string;
   hostHandoverAt?: number;
   emptySince?: number;
   closed: boolean;

@@ -196,6 +196,7 @@ describe("room transitions", () => {
     expect(nextWake(state, rules)).toBe(3000);
     machine.catchUp(3000);
     expect(state.round!.wordResult).toMatchObject({ tallies: [1, 1, 0, 0], random: true });
+    expect(state.round!.options.slice(0, 2)).toContain(state.round!.wordResult!.chosen);
     expect(state.round!.startsAt).toBe(6000);
   });
 
@@ -491,4 +492,48 @@ it("publishes a finished game's lobby summary to late joiners and clears it on s
   expect(state.lastGame).toBeDefined();
   expect(start()).toEqual({ ok: true });
   expect(state.lastGame).toBeUndefined();
+});
+
+it("announces the new host when the first member reconnects after a vacant handover", () => {
+  const { machine, state, members } = setup();
+  const [host, guest] = members as [Member, Member];
+  machine.disconnect(host, 0);
+  machine.disconnect(guest, 0);
+  machine.catchUp(TIMERS.hostHandoverMs);
+  expect(state.hostId).toBeUndefined();
+  machine.reconnect(guest, "replacement-proof", TIMERS.hostHandoverMs + 1);
+  expect(state.hostId).toBe(guest.id);
+  expect(
+    machine.effects.filter((effect) => effect.kind === "notice" && effect.notice.kind === "host_changed"),
+  ).toEqual([
+    { kind: "notice", notice: { kind: "host_changed", memberId: guest.id, nickname: guest.nickname } },
+  ]);
+});
+
+it("changes the start preview revision only when its projected values change", () => {
+  const { machine, state, members, command } = setup();
+  const before = preview(state);
+  const watcher = machine.join("Watcher", "watcher", "token", "proof", 0) as Member;
+  machine.disconnect(watcher, 1);
+  machine.reconnect(watcher, "replacement-proof", 2);
+  expect(command(members[0]!, { name: "room:settings", data: { locked: true } })).toEqual({ ok: true });
+  expect(preview(state)).toEqual(before);
+  machine.disconnect(members[1]!, 3);
+  expect(preview(state)).toMatchObject({ revision: before.revision + 1, connectedPlayers: 1 });
+});
+
+it("anchors drawing, results and the next round to the scheduled wake times", () => {
+  const { machine, state, start, rules } = setup();
+  expect(start()).toEqual({ ok: true });
+  const voteDue = state.deadlineAt!;
+  machine.catchUp(voteDue + 123);
+  const startsAt = voteDue + rules.timers.revealMs;
+  expect(state.round!.startsAt).toBe(startsAt);
+  const drawingDue = startsAt + rules.timers.drawingMsOverride!;
+  expect(state.deadlineAt).toBe(drawingDue);
+  const resultsDue = drawingDue + rules.timers.resultsMs;
+  machine.catchUp(resultsDue + 789);
+  expect(state.phase).toBe("wordVote");
+  expect(state.archives[0]?.cutoffAt).toBe(drawingDue);
+  expect(state.deadlineAt).toBe(resultsDue + rules.timers.wordVoteMs);
 });

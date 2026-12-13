@@ -90,7 +90,7 @@ export class Outbox {
     } else {
       this.queue.push(mut);
     }
-    this.preview.install(applyMutation(this.preview.strokes, mut), this.preview.cursor + 1);
+    this.preview.install(applyMutation(this.preview.strokes, mut), this.accepted.cursor + this.queue.length);
     void this.flush();
   }
 

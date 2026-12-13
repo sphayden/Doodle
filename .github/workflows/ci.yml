@@ -12,6 +12,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -30,6 +32,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version-file: .nvmrc
@@ -50,6 +54,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - run: docker build --tag doodle:ci .
       - name: Smoke test image
         run: |
@@ -61,3 +67,20 @@ jobs:
             http://127.0.0.1:3000/r/ABCD --output /tmp/doodle-html
           grep -qi '^content-type: text/html' /tmp/doodle-headers
           test -s /tmp/doodle-html
+          docker exec -i doodle-ci node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          await new Promise((resolve, reject) => {
+            const socket = new WebSocket("ws://127.0.0.1:3000/socket.io/?EIO=4&transport=websocket");
+            const deadline = setTimeout(() => reject(new Error("Socket.IO handshake timed out")), 5000);
+            socket.addEventListener("error", reject);
+            socket.addEventListener("message", ({ data }) => {
+              if (data.startsWith("0")) socket.send("40");
+              if (data.startsWith("40")) {
+                assert.ok(JSON.parse(data.slice(2)).sid);
+                clearTimeout(deadline);
+                socket.close();
+                resolve();
+              }
+            });
+          });
+          JS

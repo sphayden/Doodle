@@ -142,9 +142,10 @@ export class Machine {
   private host(member?: Member) {
     const s = this.state;
     s.hostHandoverAt = undefined;
-    if (s.hostId === member?.id) return;
+    const previousHost = s.hostId;
+    if (previousHost === member?.id) return;
     s.hostId = member?.id;
-    if (member) this.notice("host_changed", member);
+    if (previousHost && member) this.notice("host_changed", member);
     this.touch();
   }
 

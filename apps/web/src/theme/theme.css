@@ -1025,3 +1025,33 @@ legend {
 [data-layout="compact"] .players-wide {
   display: none;
 }
+
+[data-editing="true"] {
+  --drawing-tool-columns: minmax(0, 1fr);
+  --drawing-tool-padding: var(--space-2);
+  --drawing-tool-text: var(--text-base);
+}
+[data-layout="compact"] [data-editing="true"] {
+  --drawing-tool-columns: auto minmax(0, 1fr);
+  --drawing-tool-padding: var(--space-half);
+  --drawing-tool-text: var(--text-small);
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  [data-editing="true"] {
+    --drawing-tool-columns: auto minmax(0, 1fr);
+    --drawing-tool-padding: var(--space-half);
+    --drawing-tool-text: var(--text-small);
+  }
+}
+[data-editing="true"] .drawing-tools {
+  grid-template-columns: var(--drawing-tool-columns);
+}
+[data-editing="true"] .drawing-tools .segments button,
+[data-editing="true"] .drawing-tools > .primary {
+  padding-inline: var(--drawing-tool-padding);
+  font-size: var(--drawing-tool-text);
+}
+[data-editing="true"] .drawing-tools .swatches,
+[data-editing="true"] .blind-note {
+  grid-column: 1 / -1;
+}

@@ -21,7 +21,7 @@ import {
   resetLive,
 } from "../canvas/canvasStore";
 import { drawingOutbox } from "./outbox";
-import { gameInProgress, navigate, roomCode } from "../route";
+import { beforeNavigate, gameInProgress, navigate, roomCode } from "../route";
 import { getRoom, initialRoom, lastGameFromSnapshot, updateRoom } from "./roomStore";
 import type { Exit } from "./roomStore";
 import { clearCredentials, loadCredentials, saveProof, saveSession } from "./session";
@@ -336,16 +336,20 @@ function open(code: string | null) {
 export function initRoomClient() {
   if (initialized) return;
   initialized = true;
-  const route = () => {
+  const mayLeave = () => !gameInProgress(getRoom().snapshot) || window.confirm("Leave the game?");
+  const route = (event?: PopStateEvent) => {
     const code = roomCode(location.pathname);
     const current = getRoom();
     if (socket && current.code === code) return;
-    if (gameInProgress(current.snapshot) && !window.confirm("Leave the game?")) {
+    if (event?.isTrusted && !mayLeave()) {
       history.pushState(null, "", `/r/${current.code}`);
       return;
     }
     open(code);
   };
+  window.addEventListener(beforeNavigate, (event) => {
+    if (!mayLeave()) event.preventDefault();
+  });
   window.addEventListener("popstate", route);
   window.addEventListener("pagehide", () => {
     const { code, session } = getRoom();

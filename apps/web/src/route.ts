@@ -12,8 +12,11 @@ export function inviteUrl(origin: string, code: string) {
   return new URL(`/r/${code}`, origin).href;
 }
 
+export const beforeNavigate = "doodle:before-navigate";
+
 export function navigate(path: string, state: { roomCode?: string } | null = null) {
-  if (location.pathname === path) return;
+  if (location.pathname === path || !window.dispatchEvent(new Event(beforeNavigate, { cancelable: true })))
+    return;
   history.pushState(state, "", path);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }

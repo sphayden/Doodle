@@ -20,10 +20,14 @@ test("host hides a drawing for everyone; a player hides one on their own screen 
   const a = await newPlayer(browser); // host
   const b = await newPlayer(browser);
   const c = await newPlayer(browser);
+  const w = await newPlayer(browser); // control viewer
   try {
     const code = await createRoom(a.page, "Ada");
     await joinRoom(b.page, code, "Bo");
     await joinRoom(c.page, code, "Cy");
+    await joinRoom(w.page, code, "Wren");
+    await byId(w.page, ids.watch).click();
+    await expect(byId(w.page, ids.watch)).toBeChecked();
     await chooseSettings(a.page, { [ids.rounds]: 1, [ids.judgeMode]: "ai" });
     await startGame(a.page);
     for (const p of [a, b, c]) await voteFirstWord(p.page);
@@ -46,8 +50,10 @@ test("host hides a drawing for everyone; a player hides one on their own screen 
     const hostTile = (page: typeof a.page) => byId(page, ids.live).filter({ hasText: "Ada" });
     await hostTile(c.page).getByTestId(ids.localHide).click();
     await expect(hostTile(c.page)).toContainText("Hidden on your screen");
-    await expect(byId(a.page, ids.live).filter({ hasText: "Cy" })).not.toContainText("Hidden");
+    // The same drawing stays visible for another viewer.
+    await expect(hostTile(w.page)).toBeVisible();
+    await expect(hostTile(w.page)).not.toContainText("Hidden");
   } finally {
-    await closeAll(a.context, b.context, c.context);
+    await closeAll(a.context, b.context, c.context, w.context);
   }
 });

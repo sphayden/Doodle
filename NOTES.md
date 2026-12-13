@@ -54,7 +54,7 @@ The Chromium matrix used the production canvas renderer, eight original fixtures
 | Phone landscape, 844 × 390 |       520 px |                     0 / 0 / 0 |                      14 / 4 / 2 |
 | Desktop, 1280 × 800        |       736 px |                     0 / 0 / 0 |                       6 / 2 / 1 |
 
-The original matrix yielded 0 false blanks and 61 false visibles in 2,952 comparisons. The landscape flow then measured the letterboxed canvas at about 294–308 CSS px as the layout settled. Testing both widths at all three DPRs added 1,968 comparisons, with 0 false blanks and 84 false visibles (28 / 9 / 4 at 294 px and 27 / 9 / 7 at 308 px).
+The original matrix yielded 0 false blanks and 65 false visibles in 2,952 comparisons (149 false visibles across all 4,920 comparisons; an earlier draft said 61, corrected by Codex's round-7 re-run). The landscape flow then measured the letterboxed canvas at about 294–308 CSS px as the layout settled. Testing both widths at all three DPRs added 1,968 comparisons, with 0 false blanks and 84 false visibles (28 / 9 / 4 at 294 px and 27 / 9 / 7 at 308 px).
 
 ### D29 fan-out
 

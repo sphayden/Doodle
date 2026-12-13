@@ -1,3 +1,4 @@
+import { motionEnabled } from "../theme/flags";
 import { RELAXED_SCALE, TIMERS } from "@doodle/protocol";
 import type { RoomSnapshot, WordResult } from "@doodle/protocol";
 import { useState } from "react";
@@ -84,9 +85,7 @@ export function WordVote({ room }: { room: RoomSnapshot }) {
 
 export function WordReveal({ result, remaining }: { result: WordResult; remaining: number }) {
   const tie = result.tied.length > 1 && remaining > TIMERS.revealMs;
-  const motion =
-    document.documentElement.dataset.motion !== "off" &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const motion = motionEnabled();
   const step = Math.floor(Math.max(0, TIMERS.revealMs * 2 - remaining) / 160);
   const landed = remaining < TIMERS.revealMs + 300;
   const circled = tie && motion && !landed ? result.tied[step % result.tied.length] : result.chosen;
@@ -112,9 +111,11 @@ export function WordReveal({ result, remaining }: { result: WordResult; remainin
         </div>
         <p role="status">
           {tie
-            ? landed || !motion
-              ? `${result.chosen} wins the tiebreak`
-              : "Picking from the tied words…"
+            ? !motion
+              ? `${result.chosen} was picked at random from the tie.`
+              : landed
+                ? `${result.chosen} wins the tiebreak`
+                : "Picking from the tied words…"
             : "Get ready to draw"}
         </p>
       </div>

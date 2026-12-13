@@ -7,7 +7,7 @@
   --graphite: #55524c;
   --muted: #6b6253;
   --rule: #d6c9ae;
-  --input-rule: #9c907c;
+  --input-rule: #8a7d68;
   --accent: #b5432a;
   --on-accent: #fff8ee;
   --canvas-surface: #fffcf3;
@@ -870,7 +870,6 @@ legend {
 
 :root {
   --score-height: 24rem;
-  --landscape-board-height: 120dvh;
 }
 .score-scroll {
   max-block-size: var(--score-height);
@@ -895,7 +894,7 @@ legend {
   .drawing-editor,
   [data-layout="compact"] .drawing-editor {
     grid-template-columns:
-      minmax(0, min(var(--drawing-width), var(--landscape-board-width), var(--landscape-board-height)))
+      minmax(0, min(var(--drawing-width), var(--landscape-board-width)))
       minmax(0, 1fr);
   }
 }
@@ -990,4 +989,39 @@ legend {
   [data-editing="true"] .drawing-tools {
     gap: var(--space-half);
   }
+}
+
+.score-table h2 {
+  margin-block-end: var(--space-1);
+}
+.gallery-tile[data-pick="own"] {
+  border-style: dashed;
+}
+.gallery-tile[data-pick="first"],
+.gallery-tile[data-pick="second"] {
+  border-color: var(--accent);
+}
+[data-layout="wide"] .live-grid[data-columns="1"] {
+  --live-columns: 1;
+}
+[data-layout="wide"] .live-grid[data-columns="2"] {
+  --live-columns: 2;
+}
+[data-layout="wide"] .live-grid[data-columns="3"] {
+  --live-columns: 3;
+}
+[data-layout="wide"] .live-grid[data-columns="5"] {
+  --live-columns: 5;
+}
+[data-layout="wide"] .live-grid[data-columns="6"] {
+  --live-columns: 6;
+}
+.players-compact {
+  display: none;
+}
+[data-layout="compact"] .players-compact {
+  display: inline;
+}
+[data-layout="compact"] .players-wide {
+  display: none;
 }

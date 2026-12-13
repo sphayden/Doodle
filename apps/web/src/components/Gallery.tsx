@@ -15,6 +15,7 @@ export type GalleryItem = {
   label: string;
   alt?: string;
   unavailable?: string;
+  pick?: "first" | "second" | "own";
 };
 
 export function useGallery(gameId: string | null, roundNumber: number) {
@@ -76,10 +77,13 @@ export function GalleryTile({ item, onOpen }: { item: GalleryItem; onOpen: () =>
       className="gallery-tile panel"
       data-testid={ids.gallery}
       data-entry-id={item.entryId}
+      data-pick={item.pick}
       onClick={onOpen}
     >
       <GalleryImage item={item} />
       <span>{item.label}</span>
+      {item.pick === "first" && <span className="tag">★ 1st</span>}
+      {item.pick === "second" && <span className="tag">☆ 2nd</span>}
     </button>
   );
 }
@@ -104,33 +108,17 @@ export function GalleryDialog({
   const store = galleryCanvas(item.entryId);
   useSyncExternalStore(store.subscribe, store.getSnapshot);
   return (
-    <Dialog id={ids.galleryDialog} title={item.label} closeId={ids.galleryClose} onClose={close}>
-      <div
-        className="stack gallery-view"
-        onKeyDown={(event) => {
-          if (event.key === "ArrowLeft") previous?.();
-          if (event.key === "ArrowRight") next?.();
-        }}
-        onTouchStart={(event) => {
-          event.currentTarget.dataset.touchX = String(event.touches[0]?.clientX ?? 0);
-        }}
-        onTouchEnd={(event) => {
-          const offset = (event.changedTouches[0]?.clientX ?? 0) - Number(event.currentTarget.dataset.touchX);
-          if (offset > 55) previous?.();
-          if (offset < -55) next?.();
-        }}
-      >
+    <Dialog
+      id={ids.galleryDialog}
+      title={item.label}
+      closeId={ids.galleryClose}
+      onClose={close}
+      previous={previous}
+      next={next}
+    >
+      <div className="stack gallery-view">
         <GalleryImage key={item.entryId} item={item} />
-        {(previous || next) && (
-          <div className="actions">
-            <button data-testid={ids.galleryPrevious} disabled={!previous} onClick={previous}>
-              Previous
-            </button>
-            <button data-testid={ids.galleryNext} disabled={!next} onClick={next}>
-              Next
-            </button>
-          </div>
-        )}
+        <GalleryNavigation previous={previous} next={next} />
         {children}
         {!item.unavailable && !store.hidden && !store.blurred && (
           <HideActions
@@ -143,6 +131,20 @@ export function GalleryDialog({
         )}
       </div>
     </Dialog>
+  );
+}
+
+export function GalleryNavigation({ previous, next }: { previous?: () => void; next?: () => void }) {
+  if (!previous && !next) return null;
+  return (
+    <div className="actions">
+      <button data-testid={ids.galleryPrevious} disabled={!previous} onClick={previous}>
+        Previous
+      </button>
+      <button data-testid={ids.galleryNext} disabled={!next} onClick={next}>
+        Next
+      </button>
+    </div>
   );
 }
 

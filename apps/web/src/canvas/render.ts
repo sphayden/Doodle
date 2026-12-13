@@ -1,26 +1,8 @@
-import { CANVAS, BRUSH_SIZES, PALETTE, strokeOutline } from "@doodle/protocol";
+import { CANVAS, PALETTE, strokeOutline } from "@doodle/protocol";
 import type { Stroke } from "@doodle/protocol";
-import { getStroke } from "perfect-freehand";
 
-export function paintStroke(
-  ctx: CanvasRenderingContext2D,
-  stroke: Stroke,
-  colors: Map<string, string>,
-  done = true,
-) {
-  const outline = done
-    ? strokeOutline(stroke)
-    : getStroke(
-        stroke.points.map(([x, y, pressure]) => [x * CANVAS.width, y * CANVAS.height, pressure ?? 0.5]),
-        {
-          size: BRUSH_SIZES[stroke.size],
-          thinning: 0.5,
-          smoothing: 0.5,
-          streamline: 0.5,
-          simulatePressure: stroke.points.every((point) => point.length === 2),
-          last: false,
-        },
-      );
+export function paintStroke(ctx: CanvasRenderingContext2D, stroke: Stroke, colors: Map<string, string>) {
+  const outline = strokeOutline(stroke);
   const path = new Path2D();
   for (const [x, y] of outline) path.lineTo(x!, y!);
   path.closePath();
@@ -68,7 +50,7 @@ export function canvasRenderer(canvas: HTMLCanvasElement) {
     ctx.drawImage(layer, 0, 0);
     if (active) {
       logicalTransform(ctx);
-      paintStroke(ctx, active, colors, false);
+      paintStroke(ctx, active, colors);
     }
   };
 }

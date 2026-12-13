@@ -23,8 +23,7 @@ const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cuto
   const online = useRoom((state) => state.connection === "online");
   const brush = useMemo(() => ({ tool, color, size }), [tool, color, size]);
   const capture = useCapture(brush, !dialog && !pending, cutoff);
-  useSyncExternalStore(outbox.preview.subscribe, outbox.preview.getSnapshot);
-  const strokes = outbox.preview.strokes;
+  const strokes = useSyncExternalStore(outbox.preview.subscribe, outbox.preview.getStrokes);
   const visible = useMemo(() => hasVisibleMark(strokes), [strokes]);
 
   function open(action: "submit" | "clear") {

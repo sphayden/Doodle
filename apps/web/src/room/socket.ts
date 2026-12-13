@@ -22,7 +22,7 @@ import {
 } from "../canvas/canvasStore";
 import { drawingOutbox } from "./outbox";
 import { gameInProgress, navigate, roomCode } from "../route";
-import { getRoom, initialRoom, updateRoom } from "./roomStore";
+import { getRoom, initialRoom, lastGameFromSnapshot, updateRoom } from "./roomStore";
 import type { Exit } from "./roomStore";
 import { clearCredentials, loadCredentials, saveProof, saveSession } from "./session";
 
@@ -96,6 +96,7 @@ function snapshot(value: RoomSnapshot, sent?: number) {
       : newGame
         ? { latestStandings: [], previousStandings: [] }
         : {};
+  const lastGame = lastGameFromSnapshot(value);
   observeClock(value.serverNow, sent);
   drawingOutbox.update(value);
   if (
@@ -109,10 +110,10 @@ function snapshot(value: RoomSnapshot, sent?: number) {
       (value.phase === "results" ||
         (value.view.phase === "judging" && value.view.effectiveMode === "players"))
     ) {
-      updateRoom({ ...standings, snapshot: value, pensDown: null });
+      updateRoom({ ...standings, snapshot: value, pensDown: null, lastGame });
       return;
     }
-    updateRoom({ ...standings, snapshot: value, pensDown: previous });
+    updateRoom({ ...standings, snapshot: value, pensDown: previous, lastGame });
     setTimeout(() => {
       if (getRoom().pensDown === previous) updateRoom({ pensDown: null });
     }, 850);
@@ -121,12 +122,7 @@ function snapshot(value: RoomSnapshot, sent?: number) {
     const briefResults = value.phase === "results" && (value.deadlineAt ?? Infinity) - value.serverNow < 2000;
     updateRoom({
       ...standings,
-      lastGame:
-        value.phase === "lobby"
-          ? previous?.view.phase === "gameOver"
-            ? previous.view
-            : state.lastGame
-          : null,
+      lastGame,
       snapshot: value,
       pensDown: !briefResults && pensDown?.roundId === value.roundId ? pensDown : null,
     });
@@ -167,7 +163,15 @@ function finish(exit: Exit, retainToken = false) {
   resetGallery();
   drawingOutbox.disconnect();
   drawingOutbox.reset();
-  updateRoom({ exit, connection: "idle", snapshot: null, pensDown: null, session: null, pending: null });
+  updateRoom({
+    exit,
+    connection: "idle",
+    snapshot: null,
+    pensDown: null,
+    session: null,
+    pending: null,
+    lastGame: null,
+  });
   socket.disconnect();
 }
 

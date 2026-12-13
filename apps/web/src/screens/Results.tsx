@@ -1,3 +1,4 @@
+import { motionEnabled } from "../theme/flags";
 import { useState, useSyncExternalStore } from "react";
 import { MIN_PLAYERS, WORD_OPTION_COUNT } from "@doodle/protocol";
 import type { RoomSnapshot, RoundResult, Standing, StartPreview } from "@doodle/protocol";
@@ -52,8 +53,9 @@ function Standings({
                       rows.some((peer) => peer !== row && peer.rank === row.rank),
                     )}
                     {change !== 0 && (
-                      <span className="rank-change" aria-label={change > 0 ? "Moved up" : "Moved down"}>
-                        {change > 0 ? " ▲" : " ▼"}
+                      <span className="rank-change">
+                        <span className="visually-hidden">{change > 0 ? "Moved up" : "Moved down"}</span>
+                        <span aria-hidden="true">{change > 0 ? " ▲" : " ▼"}</span>
                       </span>
                     )}
                   </td>
@@ -188,11 +190,7 @@ export function Results({ room }: { room: RoomSnapshot }) {
   if (view.phase !== "results" || !gameId) return null;
   const seconds = Math.max(0, Math.ceil(((room.deadlineAt ?? time) - time) / 1000));
   const reveal =
-    skip ||
-    view.waiting ||
-    seconds < 4 ||
-    view.mode === "unscored" ||
-    matchMedia("(prefers-reduced-motion: reduce)").matches
+    skip || view.waiting || seconds < 4 || view.mode === "unscored" || !motionEnabled()
       ? 4
       : Math.min(4, 1 + Math.floor(Math.max(0, time - readyAt) / 320));
   return (

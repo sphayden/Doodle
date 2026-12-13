@@ -2,6 +2,15 @@ import type { PeekAck, RoomSnapshot, SessionAck, Standing } from "@doodle/protoc
 import { useMemo, useSyncExternalStore } from "react";
 
 export type Exit = "full" | "locked" | "missing" | "kicked" | "closed" | "otherTab" | "takeover" | "updated";
+type GameOverView = Extract<RoomSnapshot["view"], { phase: "gameOver" }>;
+type LastGame = Pick<GameOverView, "standings" | "endedEarly" | "noWinner"> & { roundsPlayed: number };
+type LobbyView = Extract<RoomSnapshot["view"], { phase: "lobby" }> & { lastGame?: LastGame };
+
+export function lastGameFromSnapshot({ view }: RoomSnapshot) {
+  // The lobby summary arrives with the protocol-first changes from run A.
+  return view.phase === "lobby" ? ((view as LobbyView).lastGame ?? null) : null;
+}
+
 export type RoomState = {
   code: string | null;
   connection: "idle" | "connecting" | "online" | "reconnecting" | "offline" | "syncing";
@@ -9,7 +18,7 @@ export type RoomState = {
   session: Pick<SessionAck, "roomCode" | "memberId"> | null;
   snapshot: RoomSnapshot | null;
   pensDown: RoomSnapshot | null;
-  lastGame: Extract<RoomSnapshot["view"], { phase: "gameOver" }> | null;
+  lastGame: LastGame | null;
   previousStandings: Standing[];
   latestStandings: Standing[];
   peek: PeekAck | null;

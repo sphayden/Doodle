@@ -194,7 +194,8 @@ export function LiveGrid({ room, time }: { room: RoomSnapshot; time: number }) {
       ) {
         const id = members[i]!.memberId;
         const store = liveCanvas(id);
-        if (!store.pending && !store.hidden && !store.locallyHidden) return () => setOpened(id);
+        if (!view.hidden.includes(id) && !store.pending && !store.hidden && !store.locallyHidden)
+          return () => setOpened(id);
       }
     };
     return { previous: step(-1), next: step(1) };
@@ -211,7 +212,7 @@ export function LiveGrid({ room, time }: { room: RoomSnapshot; time: number }) {
           away={!member.connected && time - (member.awaySince ?? time) >= TIMERS.silentReconnectMs}
         />
       ))}
-      {selected && (
+      {selected && !view.hidden.includes(selected.memberId) && (
         <LiveDialog room={room} member={selected} close={() => setOpened(undefined)} adjacent={adjacent} />
       )}
       {!members.length && <p data-testid={ids.liveEmpty}>No other drawings yet.</p>}

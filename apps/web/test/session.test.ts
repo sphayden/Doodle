@@ -1,7 +1,7 @@
 import { EventEmitter } from "node:events";
 import { afterEach, expect, it, vi } from "vitest";
 import { roomSnapshot } from "./snapshot";
-import { getRoom } from "../src/room/roomStore";
+import { getRoom, updateRoom } from "../src/room/roomStore";
 import { initRoomClient, retry } from "../src/room/socket";
 import { clearCredentials, lastRoomCode, loadCredentials, saveProof, saveSession } from "../src/room/session";
 
@@ -49,10 +49,13 @@ it("requires a token in this tab for Rejoin and clears it on leaving", () => {
   const original = tab.sessionStorage;
   tab.sessionStorage = storage();
   expect(lastRoomCode()).toBeNull();
+  saveSession("EFGH", "Bo", "other-token");
   tab.sessionStorage = original;
+  expect(lastRoomCode()).toBe("ABCD");
   clearCredentials("ABCD");
   expect(lastRoomCode()).toBeNull();
-  expect(tab.localStorage.getItem("doodle:lastRoomCode")).toBeNull();
+  expect(tab.sessionStorage.getItem("doodle:lastRoomCode")).toBeNull();
+  expect(tab.localStorage.getItem("doodle:lastRoomCode")).toBe("EFGH");
 });
 
 it("asks a clone to take over and sends takeover only on explicit retry", async () => {
@@ -100,9 +103,26 @@ it("asks a clone to take over and sends takeover only on explicit retry", async 
   await vi.waitFor(() => expect(getRoom().session?.memberId).toBe("me"));
   expect(ack.mock.calls[1]?.[1]).toMatchObject({ takeover: true });
   expect(ack.mock.calls[1]?.[1]).not.toHaveProperty("bindingProof");
+  const lastGame = { standings: [], roundsPlayed: 1, endedEarly: false, noWinner: true };
+  client.emit("room:snapshot", { ...roomSnapshot, view: { phase: "lobby", lastGame } });
+  expect(getRoom().lastGame).toEqual(lastGame);
+  client.emit("room:notice", { kind: "host_changed", nickname: "Bo", memberId: "other" });
+  expect(getRoom().toast).toBe("Bo is now the host.");
+  client.emit("room:snapshot", {
+    ...roomSnapshot,
+    phase: "wordVote",
+    view: {
+      phase: "wordVote",
+      eligibleCount: 2,
+      votedDots: [false, false],
+      options: ["Apple", "Pear", "Melon", "Kiwi"],
+    },
+  });
+  expect(getRoom().lastGame).toBeNull();
   expect(tab.sessionStorage.getItem("doodle:proof:ABCD")).toBeNull();
   tab.dispatchEvent(new Event("pagehide"));
   expect(loadCredentials("ABCD")).toEqual({ token: "token", proof: "rotated-proof" });
+  updateRoom({ toast: null });
   client.emit("session:replaced", { roomCode: "ABCD" });
   expect(getRoom().exit).toBe("otherTab");
   expect(loadCredentials("ABCD")).toEqual({ token: "token", proof: null });

@@ -248,6 +248,7 @@ button:disabled {
   padding: var(--space-6) var(--space-8);
 }
 .room-code {
+  font-family: var(--font-mono);
   font-size: var(--text-code);
   letter-spacing: var(--tracking-code);
   overflow-wrap: anywhere;
@@ -465,6 +466,9 @@ legend {
   --word-card-height: 8rem;
   --tool-width: 17rem;
   --drawing-width: 46rem;
+  --drawing-chrome-height: 18rem;
+  --results-chrome-height: 29rem;
+  --min-art-height: 10rem;
   --live-columns: 4;
   --dot-size: 0.625rem;
   --tilt: 0.8deg;
@@ -574,7 +578,12 @@ legend {
 }
 .drawing-editor {
   display: grid;
-  grid-template-columns: minmax(0, var(--drawing-width)) minmax(0, var(--tool-width));
+  grid-template-columns:
+    minmax(
+      0,
+      min(var(--drawing-width), max(var(--min-art-height), 100dvh - var(--drawing-chrome-height)) * 4 / 3)
+    )
+    minmax(0, var(--tool-width));
   gap: var(--space-3);
   align-items: start;
 }
@@ -726,6 +735,9 @@ legend {
 }
 .result-grid > [data-rank="1"]:first-child {
   grid-column: span 2;
+}
+[data-layout="wide"] .result-grid > [data-rank="1"]:first-child {
+  width: min(100%, max(var(--min-art-height), 100dvh - var(--results-chrome-height)) * 4 / 3);
 }
 .podium {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--qr-size)), 1fr));
@@ -881,9 +893,8 @@ legend {
 @media (orientation: landscape) and (max-height: 540px) {
   .drawing-editor,
   [data-layout="compact"] .drawing-editor {
-    grid-template-columns: minmax(
-        0,
-        min(var(--drawing-width), var(--landscape-board-width), var(--landscape-board-height))
-      ) minmax(0, 1fr);
+    grid-template-columns:
+      minmax(0, min(var(--drawing-width), var(--landscape-board-width), var(--landscape-board-height)))
+      minmax(0, 1fr);
   }
 }

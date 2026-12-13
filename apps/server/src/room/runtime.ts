@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import type { AckError, ParsedCommand, Role, SessionAck } from "@doodle/protocol";
 import { materialize } from "../core/canvas";
 import type { Machine } from "../core/machine";
@@ -15,9 +15,16 @@ import { Fanout } from "./fanout";
 
 const secret = () => randomBytes(24).toString("base64url");
 
+const internal = { ok: false, code: "INTERNAL" } as const;
+
+function matchesSecret(candidate: Buffer, stored: string) {
+  const expected = Buffer.from(stored);
+  return candidate.length === expected.length && timingSafeEqual(candidate, expected);
+}
+
 export class RoomRuntime {
   private readonly sockets = new Map<string, GameSocket>();
-  private readonly queue: (() => void)[] = [];
+  private readonly queue: { callback: () => void; reject?: () => void }[] = [];
   private running = false;
   private wake?: TimerHandle;
   private wakeAt = Infinity;
@@ -44,23 +51,59 @@ export class RoomRuntime {
     return this.wake !== undefined;
   }
 
-  run(callback: () => void) {
-    if (this.disposed) return;
-    this.queue.push(callback);
+  run(callback: () => void, reject?: () => void) {
+    if (this.disposed) {
+      reject?.();
+      return;
+    }
+    this.queue.push({ callback, reject });
     if (this.running) return;
     this.running = true;
     try {
-      for (let job = this.queue.shift(); job && !this.disposed; job = this.queue.shift()) {
-        this.machine.setHealth(this.provider.health());
-        this.machine.catchUp(this.clock.now());
-        job();
-        this.publish();
-        this.arm();
-        this.reconcileJudge();
+      for (let job = this.queue.shift(); job; job = this.queue.shift()) {
+        try {
+          this.machine.setHealth(this.provider.health());
+          this.machine.catchUp(this.clock.now());
+          job.callback();
+          this.publish();
+          if (this.disposed) return;
+          this.arm();
+          this.reconcileJudge();
+        } catch {
+          this.logger.error("Room job failed", { roomCode: this.state.code });
+          this.reject(job.reject);
+          this.close();
+          return;
+        }
       }
     } finally {
       this.running = false;
     }
+  }
+
+  private reject(reject?: () => void) {
+    try {
+      reject?.();
+    } catch {
+      this.logger.error("Room rejection failed", { roomCode: this.state.code });
+    }
+  }
+
+  private command<T>(
+    ack: (result: T | AckError) => void,
+    callback: (reply: (result: T | AckError) => void) => void,
+  ) {
+    let replied = false;
+    this.run(
+      () =>
+        callback((result) => {
+          replied = true;
+          ack(result);
+        }),
+      () => {
+        if (!replied) ack(internal);
+      },
+    );
   }
 
   private arm() {
@@ -70,15 +113,10 @@ export class RoomRuntime {
     this.wake = undefined;
     this.wakeAt = next;
     if (Number.isFinite(next)) {
-      const phaseGen = this.state.phaseGen;
       const handle = this.clock.setTimeout(() => {
         if (this.wake !== handle) return;
         this.wakeAt = Infinity;
         this.wake = undefined;
-        if (phaseGen !== this.state.phaseGen && nextWake(this.state, this.machine.rules) > this.clock.now()) {
-          this.arm();
-          return;
-        }
         this.run(() => {});
       }, next - this.clock.now());
       this.wake = handle;
@@ -104,11 +142,7 @@ export class RoomRuntime {
       const result: JudgeOutput = parsed.success
         ? parsed.data
         : { status: "unavailable", reason: "invalid_output" };
-      try {
-        this.run(() => this.machine.resolveJudge(r.id, gen, attempt, result, this.clock.now()));
-      } catch {
-        this.logger.error("Judge completion failed", { roomCode: s.code });
-      }
+      this.run(() => this.machine.resolveJudge(r.id, gen, attempt, result, this.clock.now()));
     };
     void Promise.resolve()
       .then(() => (controller.signal.aborted ? undefined : this.provider.judge(input, controller.signal)))
@@ -131,8 +165,8 @@ export class RoomRuntime {
   private unbind(memberId: string) {
     const socket = this.sockets.get(memberId);
     this.sockets.delete(memberId);
-    this.fanout.detach(memberId);
     if (socket?.data.binding?.roomCode === this.state.code) socket.data.binding = undefined;
+    this.fanout.detach(memberId);
     return socket;
   }
 
@@ -155,14 +189,14 @@ export class RoomRuntime {
   }
 
   join(socket: GameSocket, nickname: string, role: Role, ack: (result: SessionAck | AckError) => void) {
-    this.run(() => {
+    this.command(ack, (reply) => {
       const member = this.machine.join(nickname, role, secret(), secret(), this.clock.now());
       if ("ok" in member) {
-        ack(member);
+        reply(member);
         return;
       }
       this.bind(socket, member);
-      ack(this.session(member));
+      reply(this.session(member));
       this.initialGallery(member.id);
     });
   }
@@ -172,30 +206,35 @@ export class RoomRuntime {
     data: ParsedCommand<"session:resume">,
     ack: (result: SessionAck | AckError) => void,
   ) {
-    this.run(() => {
-      const member = [...this.state.members.values()].find((m) => m.resumeToken === data.resumeToken);
+    this.command(ack, (reply) => {
+      const token = Buffer.from(data.resumeToken);
+      let member: Member | undefined;
+      for (const candidate of this.state.members.values()) {
+        if (matchesSecret(token, candidate.resumeToken)) member = candidate;
+      }
       if (!member || this.state.closed) {
-        ack({ ok: false, code: "INVALID_TOKEN" });
+        reply({ ok: false, code: "INVALID_TOKEN" });
         return;
       }
-      const proofMatches = data.bindingProof === member.bindingProof;
+      const proofMatches =
+        data.bindingProof !== undefined && matchesSecret(Buffer.from(data.bindingProof), member.bindingProof);
       if (member.connected && !data.takeover && !proofMatches) {
-        ack({ ok: false, code: "SEAT_IN_USE" });
+        reply({ ok: false, code: "SEAT_IN_USE" });
         return;
       }
       const old = this.unbind(member.id);
       if (!proofMatches) old?.emit("session:replaced", { roomCode: this.state.code });
       this.machine.reconnect(member, secret(), this.clock.now());
       this.bind(socket, member);
-      ack(this.session(member));
+      reply(this.session(member));
       this.initialGallery(member.id);
     });
   }
 
   dispatch(socket: GameSocket, action: Action, ack: (result: Reply) => void) {
-    this.run(() => {
+    this.command(ack, (reply) => {
       const member = this.find(socket);
-      ack(
+      reply(
         member ? this.machine.dispatch(member, action, this.clock.now()) : { ok: false, code: "NOT_IN_ROOM" },
       );
     });
@@ -273,12 +312,19 @@ export class RoomRuntime {
     if (this.disposed) return;
     this.disposed = true;
     this.state.closed = true;
+    for (const job of this.queue.splice(0)) this.reject(job.reject);
     this.clock.clearTimeout(this.wake);
     this.wake = undefined;
     this.wakeAt = Infinity;
     this.judge?.controller.abort();
     this.judge = undefined;
-    for (const id of this.sockets.keys()) this.unbind(id)?.emit("room:closed", { roomCode: this.state.code });
+    for (const id of this.sockets.keys()) {
+      try {
+        this.unbind(id)?.emit("room:closed", { roomCode: this.state.code });
+      } catch {
+        this.logger.error("Room close notification failed", { roomCode: this.state.code });
+      }
+    }
     this.fanout.close();
     this.onClose();
   }

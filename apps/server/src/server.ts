@@ -33,6 +33,7 @@ export async function startServer(
   const http = createServer(httpHandler(config.webDist, () => registry.rooms.size));
   const allowed = (request: IncomingMessage): boolean => {
     const origin = request.headers.origin;
+    // Non-browser clients may omit Origin and still go through gateway validation.
     if (!origin || config.origins.has(origin)) return true;
     const protocol = config.trustProxy
       ? (request.headers["x-forwarded-proto"]?.toString().split(",").at(-config.trustProxy)?.trim() ?? "http")

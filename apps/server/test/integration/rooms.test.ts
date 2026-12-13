@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { join as pathJoin } from "node:path";
 import { COMMAND_NAMES, LIMITS, PROTOCOL_VERSION, ROOM_CAP } from "@doodle/protocol";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { point } from "../helpers/points";
 import { harness } from "../helpers/socket";
 
@@ -189,6 +189,12 @@ describe("session and input boundaries", () => {
     const previous = await x.resume(newcomer, guest);
     if (!previous.ok) throw new Error(previous.code);
     const another = await x.connect();
+    expect(await x.resume(another, { ...previous, resumeToken: "x".repeat(16) })).toMatchObject({
+      code: "INVALID_TOKEN",
+    });
+    expect(await x.resume(another, previous, { bindingProof: "x".repeat(16) })).toMatchObject({
+      code: "SEAT_IN_USE",
+    });
     expect(await x.resume(another, previous, { bindingProof: guest.bindingProof })).toMatchObject({
       code: "SEAT_IN_USE",
     });
@@ -313,6 +319,35 @@ describe("session and input boundaries", () => {
   });
 });
 
+it("closes only the room whose timer job throws and rejects queued commands", async () => {
+  const x = (h = await harness());
+  const a = await x.connect();
+  const b = await x.connect();
+  const survivor = await x.connect();
+  const host = await x.create(a);
+  await x.join(b, host.roomCode, "Guest");
+  const other = await x.create(survivor, "Other room");
+  const room = x.server.registry.rooms.get(host.roomCode)!;
+  const socket = x.server.io.sockets.sockets.get(a.socket.id!)!;
+  const ack = vi.fn();
+  await x.until(() => a.snapshot.roster.length).toBe(2);
+  expect(await a.send("game:start", { revision: a.snapshot.startPreview!.revision })).toEqual({ ok: true });
+  await x.phase(a, "wordVote");
+
+  vi.spyOn(room.machine, "catchUp").mockImplementationOnce(() => {
+    room.dispatch(socket, { name: "room:leave", data: {} }, ack);
+    throw new Error("timer transition failed");
+  });
+  expect(() => x.advance(a.snapshot.deadlineAt!)).not.toThrow();
+  expect(ack).toHaveBeenCalledExactlyOnceWith({ ok: false, code: "INTERNAL" });
+  await x.until(() => a.events("room:closed")).toEqual([{ roomCode: host.roomCode }]);
+  await x.until(() => b.events("room:closed")).toEqual([{ roomCode: host.roomCode }]);
+  expect(x.server.registry.rooms.has(host.roomCode)).toBe(false);
+  expect(room.deadlinePending).toBe(false);
+  expect(socket.data.binding).toBeUndefined();
+  expect(await survivor.send("room:peek", { roomCode: other.roomCode })).toMatchObject({ exists: true });
+});
+
 it("hands over on the room's only wake, expires seats, and disposes the empty room", async () => {
   const x = (h = await harness({
     DOODLE_HOST_HANDOVER_MS: "300",
@@ -326,11 +361,15 @@ it("hands over on the room's only wake, expires seats, and disposes the empty ro
   const room = x.server.registry.rooms.get(host.roomCode)!;
   expect(room.deadlinePending).toBe(false);
   expect(x.clock.pending).toBe(0);
+  expect(a.events("room:notice").filter(({ kind }) => kind === "host_changed")).toEqual([]);
   a.socket.disconnect();
   await x.until(() => room.deadlinePending).toBe(true);
   expect(x.clock.pending).toBe(1);
   x.clock.advance(300);
   await x.until(() => b.snapshot.hostId).toBe(guest.memberId);
+  await x
+    .until(() => b.events("room:notice").filter(({ kind }) => kind === "host_changed"))
+    .toEqual([{ kind: "host_changed", memberId: guest.memberId, nickname: "Guest" }]);
   expect(x.clock.pending).toBe(1);
   x.clock.advance(700);
   await x.until(() => b.snapshot.roster.length).toBe(1);

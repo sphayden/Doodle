@@ -181,7 +181,7 @@ export function saveGallery(round: RoundResult) {
   const colors = new Map(PALETTE.map(({ id }) => [id, token(`--swatch-${id}`)]));
   ctx.fillStyle = token("--paper");
   ctx.fillRect(0, 0, sheet.width, sheet.height);
-  ctx.font = `18px ${token("--font-ui")}`;
+  ctx.font = token("--export-caption-font");
   round.entries.forEach((entry, index) => {
     const x = pad + (index % columns) * (width + pad);
     const y = pad + Math.floor(index / columns) * (height + caption + pad);

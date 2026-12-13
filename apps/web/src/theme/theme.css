@@ -20,6 +20,7 @@
 
   --font-display: "Fraunces Variable", Fraunces, Georgia, serif;
   --font-ui: "Instrument Sans Variable", "Instrument Sans", system-ui, sans-serif;
+  --export-caption-font: 18px var(--font-ui);
   --font-mono: "IBM Plex Mono", ui-monospace, monospace;
   --weight-normal: 400;
   --weight-medium: 500;

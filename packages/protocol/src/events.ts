@@ -197,8 +197,15 @@ const rosterMember = object({
   submitted: z.boolean(),
 });
 const turnout = { votedDots: z.array(z.boolean()), eligibleCount: integer };
+const lastGame = object({
+  standings: z.array(StandingSchema),
+  endedEarly: z.boolean(),
+  noWinner: z.boolean(),
+  roundsPlayed: integer,
+});
+export type LastGame = z.infer<typeof lastGame>;
 const view = z.discriminatedUnion("phase", [
-  object({ phase: z.literal("lobby") }),
+  object({ phase: z.literal("lobby"), lastGame: lastGame.optional() }),
   object({
     phase: z.literal("wordVote"),
     options: z.array(z.string()).length(WORD_OPTION_COUNT),

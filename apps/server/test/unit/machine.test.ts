@@ -1,4 +1,4 @@
-import { TIMERS } from "@doodle/protocol";
+import { playerVoteDurationMs, TIMERS } from "@doodle/protocol";
 import { describe, expect, it } from "vitest";
 import { Machine, TABLE, preview } from "../../src/core/machine";
 import type { Action } from "../../src/core/machine";
@@ -196,6 +196,7 @@ describe("room transitions", () => {
     expect(nextWake(state, rules)).toBe(3000);
     machine.catchUp(3000);
     expect(state.round!.wordResult).toMatchObject({ tallies: [1, 1, 0, 0], random: true });
+    expect(state.round!.options.slice(0, 2)).toContain(state.round!.wordResult!.chosen);
     expect(state.round!.startsAt).toBe(6000);
   });
 
@@ -205,8 +206,25 @@ describe("room transitions", () => {
     expect(start().ok).toBe(true);
     expect(state.deadlineAt).toBe(22500);
     machine.catchUp(22500);
+    expect(state.round!.wordResult).toMatchObject({ tallies: [0, 0, 0, 0], tied: [], random: true });
+    expect(state.round!.options).toContain(state.round!.wordResult!.chosen);
     expect(state.round!.startsAt).toBe(24000);
     expect(state.deadlineAt).toBe(24000 + drawTimeSec * 1500);
+  });
+
+  it("scales the player ballot after applying the vote duration cap", () => {
+    const { state, machine, members, rules, command, drawing } = setup(3, { relaxedTimers: true });
+    rules.timers.voteBaseMs = rules.timers.voteCapMs + 1000;
+    drawing();
+    const roundId = state.round!.id;
+    for (const member of members) {
+      expect(command(member, { name: "canvas:mut", data: { roundId, seq: 1, mut: point() } }).ok).toBe(true);
+    }
+    const cutoff = state.deadlineAt!;
+    machine.catchUp(cutoff);
+    expect(state.round!.judging?.mode).toBe("players");
+    expect(playerVoteDurationMs(3, rules.timers)).toBe(rules.timers.voteCapMs);
+    expect(state.deadlineAt).toBe(cutoff + Math.round(rules.timers.voteCapMs * 1.5));
   });
 
   it("keeps a staged move blind and rejects a blind host's hide", () => {
@@ -460,4 +478,86 @@ it("lets the host end a waiting game early after keeping the published round", (
   expect(state.endedEarly).toBe(true);
   expect(state.archives).toHaveLength(1);
   expect(b!.role).toBe("watcher");
+  const archives = state.archives;
+  expect(command(a!, { name: "game:rematch", data: { gameId, revision: state.previewRevision } })).toEqual({
+    ok: false,
+    code: "NOT_ENOUGH_PLAYERS",
+  });
+  expect(state.archives).toBe(archives);
+  expect(state.phase).toBe("gameOver");
+});
+
+it("publishes a finished game's lobby summary to late joiners and clears it on start", () => {
+  const { state, members, rules, machine, drawing, command, start, clock } = setup(2, { rounds: 1 });
+  drawing();
+  for (let phase = 0; phase < 2; phase++) {
+    clock.advance(state.deadlineAt! - clock.now());
+    machine.catchUp(clock.now());
+  }
+  expect(state.phase).toBe("gameOver");
+  expect(
+    machine.dispatch(members[0]!, { name: "game:lobby", data: { gameId: state.gameId! } }, clock.now()),
+  ).toEqual({
+    ok: true,
+  });
+  const late = machine.join("Late", "watcher", "late-token", "late-proof", clock.now()) as Member;
+  const snapshot = project(state, late, clock.now(), rules);
+  expect(snapshot.gameId).toBeNull();
+  expect(snapshot.view).toMatchObject({
+    phase: "lobby",
+    lastGame: { roundsPlayed: 1, noWinner: true, endedEarly: false },
+  });
+  expect(state.lastGame?.standings).toHaveLength(2);
+  expect(
+    command(members[0]!, { name: "game:start", data: { revision: state.previewRevision - 1 } }),
+  ).toMatchObject({
+    code: "STALE_ROUND",
+  });
+  expect(state.lastGame).toBeDefined();
+  expect(start()).toEqual({ ok: true });
+  expect(state.lastGame).toBeUndefined();
+});
+
+it("announces the new host when the first member reconnects after a vacant handover", () => {
+  const { machine, state, members } = setup();
+  const [host, guest] = members as [Member, Member];
+  machine.disconnect(host, 0);
+  machine.disconnect(guest, 0);
+  machine.catchUp(TIMERS.hostHandoverMs);
+  expect(state.hostId).toBeUndefined();
+  machine.reconnect(guest, "replacement-proof", TIMERS.hostHandoverMs + 1);
+  expect(state.hostId).toBe(guest.id);
+  expect(
+    machine.effects.filter((effect) => effect.kind === "notice" && effect.notice.kind === "host_changed"),
+  ).toEqual([
+    { kind: "notice", notice: { kind: "host_changed", memberId: guest.id, nickname: guest.nickname } },
+  ]);
+});
+
+it("changes the start preview revision only when its projected values change", () => {
+  const { machine, state, members, command } = setup();
+  const before = preview(state);
+  const watcher = machine.join("Watcher", "watcher", "token", "proof", 0) as Member;
+  machine.disconnect(watcher, 1);
+  machine.reconnect(watcher, "replacement-proof", 2);
+  expect(command(members[0]!, { name: "room:settings", data: { locked: true } })).toEqual({ ok: true });
+  expect(preview(state)).toEqual(before);
+  machine.disconnect(members[1]!, 3);
+  expect(preview(state)).toMatchObject({ revision: before.revision + 1, connectedPlayers: 1 });
+});
+
+it("anchors drawing, results and the next round to the scheduled wake times", () => {
+  const { machine, state, start, rules } = setup();
+  expect(start()).toEqual({ ok: true });
+  const voteDue = state.deadlineAt!;
+  machine.catchUp(voteDue + 123);
+  const startsAt = voteDue + rules.timers.revealMs;
+  expect(state.round!.startsAt).toBe(startsAt);
+  const drawingDue = startsAt + rules.timers.drawingMsOverride!;
+  expect(state.deadlineAt).toBe(drawingDue);
+  const resultsDue = drawingDue + rules.timers.resultsMs;
+  machine.catchUp(resultsDue + 789);
+  expect(state.phase).toBe("wordVote");
+  expect(state.archives[0]?.cutoffAt).toBe(drawingDue);
+  expect(state.deadlineAt).toBe(resultsDue + rules.timers.wordVoteMs);
 });

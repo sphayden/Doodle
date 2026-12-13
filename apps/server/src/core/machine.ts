@@ -23,7 +23,7 @@ import type { JudgeOutput } from "../judge/provider";
 import { canvasVisible, materialize, mutate, newCanvas } from "./canvas";
 import type { Effect } from "./effects";
 import { shuffled } from "./rng";
-import { tally } from "./scoring";
+import { roomStandings, tally } from "./scoring";
 import type { Member, RoomState, Rules } from "./state";
 import { canSeeCanvas, canSeeLive } from "./visibility";
 import { nextWake } from "./wake";
@@ -102,16 +102,30 @@ export function connectedVoters(state: RoomState, ids: Iterable<string>): string
 export class Machine {
   effects: Effect[] = [];
   snapshotDirty = true;
+  private lastPreview: StartPreview;
 
   constructor(
     readonly state: RoomState,
     readonly rules: Rules,
-  ) {}
+  ) {
+    this.lastPreview = preview(state);
+  }
 
-  private touch(previewChanged = false) {
+  private touch(checkPreview = false) {
     this.state.revision++;
     this.snapshotDirty = true;
-    if (previewChanged) this.state.previewRevision++;
+    if (!checkPreview) return;
+    const current = preview(this.state);
+    const previous = this.lastPreview;
+    this.lastPreview = current;
+    if (
+      current.mode !== previous.mode ||
+      current.connectedPlayers !== previous.connectedPlayers ||
+      current.wordCount !== previous.wordCount ||
+      current.aiFallback !== previous.aiFallback ||
+      current.switched !== previous.switched
+    )
+      this.state.previewRevision++;
   }
 
   setHealth(health: JudgeHealth) {
@@ -126,13 +140,12 @@ export class Machine {
         member.role = member.nextRole ?? member.role;
         member.nextRole = undefined;
       }
-      this.state.previewRevision++;
     }
     this.state.phase = phase;
     this.state.phaseGen++;
     this.state.deadlineAt = deadlineAt;
     this.state.waitingAt = undefined;
-    this.touch();
+    this.touch(phase === "gameOver" || phase === "lobby");
   }
 
   private notice(kind: Notice["kind"], member: Member) {
@@ -145,7 +158,10 @@ export class Machine {
     const previousHost = s.hostId;
     if (previousHost === member?.id) return;
     s.hostId = member?.id;
-    if (previousHost && member) this.notice("host_changed", member);
+    if (member) {
+      if (s.lastHostId && s.lastHostId !== member.id) this.notice("host_changed", member);
+      s.lastHostId = member.id;
+    }
     this.touch();
   }
 
@@ -296,6 +312,7 @@ export class Machine {
     if (plan.mode === "unscored" && !data.confirmUnscored)
       return { ...fail("CONFIRM_REQUIRED"), startPreview: plan };
     this.reset();
+    this.state.lastGame = undefined;
     this.state.gameId = this.rules.id();
     this.state.gameRounds = this.state.settings.rounds;
     this.state.judgingPlan = { mode: plan.mode, aiFallback: plan.aiFallback };
@@ -381,7 +398,7 @@ export class Machine {
     return this.state.round!.judging!.entries.size === 0 ? "no_drawings" : "insufficient_drawings";
   }
 
-  private enterJudging(now: number, cutoffAt: number) {
+  private enterJudging(cutoffAt: number) {
     const s = this.state;
     const r = s.round!;
     const t = this.rules.timers;
@@ -400,16 +417,16 @@ export class Machine {
     };
     const j = r.judging;
     const plan = s.judgingPlan!;
-    if (j.entries.size < 2) return this.commit(now, [], this.insufficient());
-    if (plan.mode === "unscored") return this.commit(now, [], "casual");
+    if (j.entries.size < 2) return this.commit(cutoffAt, [], this.insufficient());
+    if (plan.mode === "unscored") return this.commit(cutoffAt, [], "casual");
     if (plan.mode === "players") {
-      if (this.viableVoters().size >= MIN_PLAYER_VOTERS) return this.openBallot(now);
-      if (s.judgeHealth === "down") return this.commit(now, [], "judge_unavailable");
+      if (this.viableVoters().size >= MIN_PLAYER_VOTERS) return this.openBallot(cutoffAt);
+      if (s.judgeHealth === "down") return this.commit(cutoffAt, [], "judge_unavailable");
     }
     j.ai = {
       attempt: 1,
-      attemptEndsAt: now + Math.min(t.judgeAttemptMs, t.judgeTotalMs),
-      totalEndsAt: now + t.judgeTotalMs,
+      attemptEndsAt: cutoffAt + Math.min(t.judgeAttemptMs, t.judgeTotalMs),
+      totalEndsAt: cutoffAt + t.judgeTotalMs,
     };
     this.phase("judging");
   }
@@ -544,46 +561,47 @@ export class Machine {
   catchUp(now: number) {
     const s = this.state;
     const t = this.rules.timers;
-    while (nextWake(s, this.rules) <= now) {
+    // Process wakes in chronological order so a later seat expiry cannot affect an earlier cutoff.
+    for (let due = nextWake(s, this.rules); due <= now; due = nextWake(s, this.rules)) {
       for (const m of s.members.values())
-        if (m.awayUntil !== undefined && m.awayUntil <= now) this.remove(m, now, false);
-      if (s.hostHandoverAt !== undefined && s.hostHandoverAt <= now) this.handover();
-      if (s.emptySince !== undefined && s.emptySince + t.emptyRoomMs <= now) {
+        if (m.awayUntil !== undefined && m.awayUntil <= due) this.remove(m, due, false);
+      if (s.hostHandoverAt !== undefined && s.hostHandoverAt <= due) this.handover();
+      if (s.emptySince !== undefined && s.emptySince + t.emptyRoomMs <= due) {
         s.closed = true;
         this.touch();
         return;
       }
       for (const m of s.members.values()) {
-        if (m.awaySince !== undefined && !m.awayAnnounced && m.awaySince + t.silentReconnectMs <= now) {
+        if (m.awaySince !== undefined && !m.awayAnnounced && m.awaySince + t.silentReconnectMs <= due) {
           m.awayAnnounced = true;
           this.notice("away", m);
           this.touch();
         }
       }
-      this.recheck(now);
+      this.recheck(due);
       const r = s.round;
       const deadline = s.deadlineAt ?? Infinity;
-      if (s.phase === "wordVote" && Math.min(deadline, r!.wordCloseAt ?? Infinity) <= now)
-        this.enterDrawing(now);
+      if (s.phase === "wordVote" && Math.min(deadline, r!.wordCloseAt ?? Infinity) <= due)
+        this.enterDrawing(due);
       else if (s.phase === "drawing") {
         const cutoff = Math.min(deadline, r!.endCheck?.endsAt ?? Infinity);
-        if (cutoff <= now) this.enterJudging(now, cutoff);
+        if (cutoff <= due) this.enterJudging(cutoff);
       } else if (s.phase === "judging") {
         const j = r!.judging!;
-        if (j.ai && j.ai.attemptEndsAt <= now) this.aiFailed(now);
-        else if (j.mode === "players" && Math.min(deadline, j.closeAt ?? Infinity) <= now) {
+        if (j.ai && j.ai.attemptEndsAt <= due) this.aiFailed(due);
+        else if (j.mode === "players" && Math.min(deadline, j.closeAt ?? Infinity) <= due) {
           const ballots = [...j.ballots.values()];
-          this.commit(now, ballots, ballots.length ? undefined : "no_ballots");
+          this.commit(due, ballots, ballots.length ? undefined : "no_ballots");
         }
       } else if (s.phase === "results") {
-        if (deadline <= now) {
+        if (deadline <= due) {
           if (r!.number === s.gameRounds) this.phase("gameOver");
-          else if (preview(s).connectedPlayers >= MIN_PLAYERS) this.enterWordVote(now);
+          else if (preview(s).connectedPlayers >= MIN_PLAYERS) this.enterWordVote(due);
           else {
             this.phase("results");
-            s.waitingAt = now + t.waitForPlayersMs;
+            s.waitingAt = due + t.waitForPlayersMs;
           }
-        } else if (s.waitingAt !== undefined && s.waitingAt <= now) this.endEarly();
+        } else if (s.waitingAt !== undefined && s.waitingAt <= due) this.endEarly();
       }
     }
   }
@@ -639,10 +657,18 @@ export class Machine {
       case "game:start":
       case "game:rematch":
         return this.start(action.data, now);
-      case "game:lobby":
+      case "game:lobby": {
+        const standings = roomStandings(s);
+        s.lastGame = {
+          standings,
+          endedEarly: s.endedEarly,
+          noWinner: !standings.some((row) => row.total > 0),
+          roundsPlayed: s.archives.length,
+        };
         this.reset();
         this.phase("lobby");
         break;
+      }
       case "game:end":
         if (s.waitingAt === undefined) return fail("WRONG_PHASE");
         this.endEarly();

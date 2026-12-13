@@ -1,5 +1,6 @@
-import { LIMITS } from "@doodle/protocol";
+import { LIMITS, SessionAckSchema } from "@doodle/protocol";
 import { afterEach, expect, it, vi } from "vitest";
+import { mutate } from "../../src/core/canvas";
 import { point } from "../helpers/points";
 import { harness } from "../helpers/socket";
 
@@ -218,4 +219,31 @@ it("bounds a blocked transport, catches up a paced resync without a later mutati
   await x.draw(peers[0]!, roundId, count + 1);
   x.clock.advance(x.config.frameInterval);
   expect(watcher.events("canvas:frame")).toHaveLength(before);
+});
+
+it("resumes a maximal retained canvas with one baseline chunk of send-budget headroom", async () => {
+  const x = (h = await harness());
+  const author = await x.connect();
+  const a = await x.create(author, "A".repeat(LIMITS.nicknameMax));
+  for (let i = 1; i < 16; i++) await x.join(await x.connect(), a.roomCode, `Player${i}`.padEnd(20, "a"));
+  await x.until(() => author.snapshot.roster.length).toBe(16);
+  await x.start(author);
+  const canvas = x.server.registry.rooms.get(a.roomCode)!.state.round!.canvases.get(a.memberId)!;
+  for (let i = 0; i < LIMITS.strokesPerDrawingMax; i++) {
+    const strokeId = i.toString().padStart(LIMITS.strokeIdMax, "a");
+    const points = Array.from(
+      { length: LIMITS.pointsPerDrawingMax / LIMITS.strokesPerDrawingMax },
+      () => [-0.0499, -0.0499, 0.9999] as [number, number, number],
+    );
+    expect(mutate(canvas, i + 1, { ...point(strokeId), points })).toEqual({ ok: true });
+  }
+  const replacement = await x.connect();
+  const ack = SessionAckSchema.parse(await x.resume(replacement, a, { bindingProof: a.bindingProof }));
+  expect(ack.ownCanvas?.strokes).toHaveLength(LIMITS.strokesPerDrawingMax);
+  expect(ack.ownCanvas?.strokes.reduce((total, stroke) => total + stroke.points.length, 0)).toBe(
+    LIMITS.pointsPerDrawingMax,
+  );
+  expect(Buffer.byteLength(JSON.stringify(ack))).toBeLessThan(
+    LIMITS.sendBudgetBytes - LIMITS.baselineChunkBytes,
+  );
 });

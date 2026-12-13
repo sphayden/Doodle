@@ -4,6 +4,7 @@ import { readConfig } from "../../src/config";
 import { materialize, mutate, newCanvas } from "../../src/core/canvas";
 import { FakeScheduler } from "../../src/core/scheduler";
 import { standings, tally } from "../../src/core/scoring";
+import { ipKey } from "../../src/net/ipKey";
 import { KeyedRateLimiter, TokenBucket } from "../../src/net/rateLimit";
 import { point } from "../helpers/points";
 
@@ -120,4 +121,53 @@ describe("room utilities", () => {
     expect(() => readConfig({ NODE_ENV: "test", DOODLE_CREATE_PER_IP_CAPACITY: "10001" })).toThrow();
     expect(() => readConfig({ PORT: "-1" })).toThrow();
   });
+});
+
+it("accumulates standings across rounds and shares place after the cumulative first-pick tiebreak", () => {
+  const rows = ["A", "B", "C", "D"].map((name, i) => ({
+    entryId: name,
+    memberId: name,
+    nickname: name,
+    submittedAt: i,
+    blank: false,
+    kicked: false,
+    hidden: false,
+  }));
+  const rounds = [
+    tally(rows, [{ first: "A", second: "D" }]),
+    tally(rows, [{ first: "B", second: "D" }]),
+    tally(rows, [{ first: "C", second: "A" }]),
+  ];
+  expect(
+    standings(rounds.slice(0, 2), []).map(({ memberId, total, firstPicks, rank }) => [
+      memberId,
+      total,
+      firstPicks,
+      rank,
+    ]),
+  ).toEqual([
+    ["A", 2, 1, 1],
+    ["B", 2, 1, 1],
+    ["D", 2, 0, 3],
+    ["C", 0, 0, 4],
+  ]);
+  expect(
+    standings(rounds, []).map(({ memberId, total, firstPicks, rank }) => [memberId, total, firstPicks, rank]),
+  ).toEqual([
+    ["A", 3, 1, 1],
+    ["B", 2, 1, 2],
+    ["C", 2, 1, 2],
+    ["D", 2, 0, 4],
+  ]);
+});
+
+it("uses one bucket for an IPv6 /64 and one key for IPv4 and mapped IPv6", () => {
+  const limiter = new KeyedRateLimiter(1, 1, () => 0);
+  expect(limiter.take(ipKey("2001:DB8:0042::1"))).toBe(true);
+  expect(limiter.take(ipKey("2001:db8:42:0:abcd::99"))).toBe(false);
+  expect(limiter.take(ipKey("2001:db8:42:1::1"))).toBe(true);
+  expect(limiter.take(ipKey("192.0.2.5"))).toBe(true);
+  expect(limiter.take(ipKey("::ffff:192.0.2.5"))).toBe(false);
+  expect(limiter.take(ipKey("0:0:0:0:0:FFFF:C000:205"))).toBe(false);
+  expect(ipKey("fe80::1%eth0")).toBe("fe80:0:0:0::/64");
 });

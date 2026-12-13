@@ -47,7 +47,11 @@ test("four players vote 1st and 2nd; scores are the 2/1 points received", async 
     for (const page of pages) await voteFirstWord(page);
     for (const [i, page] of pages.entries()) await drawStroke(page, i % 4);
     for (const page of pages) await submitDrawing(page);
-    for (const page of pages) await castBallot(page);
+    await castBallot(pages[0]!);
+    // While the vote is open others see turnout, never tallies.
+    await expect(byId(pages[1]!, ids.turnout)).toBeVisible();
+    await expect(byId(pages[1]!, ids.tally)).toHaveCount(0);
+    for (const page of pages.slice(1)) await castBallot(page);
 
     await expect(byId(pages[0]!, ids.results)).toBeVisible({ timeout: 20_000 });
     // 4 ballots × (2 + 1) = 12 points handed out in total.

@@ -452,3 +452,246 @@ legend {
   border-radius: var(--radius) var(--radius) 0 0;
   padding-bottom: max(var(--space-3), env(safe-area-inset-bottom));
 }
+
+:root {
+  --swatch-ink: var(--ink);
+  --swatch-graphite: var(--graphite);
+  --swatch-vermilion: var(--accent);
+  --swatch-ochre: #c8963e;
+  --swatch-moss: #5b7a5a;
+  --swatch-slate: var(--focus);
+  --round-title: clamp(2.25rem, 6vw, 4.5rem);
+  --word-card-title: clamp(1.25rem, 3vw, 2rem);
+  --word-card-height: 8rem;
+  --tool-width: 17rem;
+  --drawing-width: 46rem;
+  --live-columns: 4;
+  --dot-size: 0.625rem;
+  --tilt: 0.8deg;
+  --tie-width: 2px;
+  --preview-width: 10rem;
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.round-screen {
+  padding: var(--space-4) var(--space-8);
+}
+.round-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.round-heading h1,
+.reveal-panel h1 {
+  font-size: var(--round-title);
+  overflow-wrap: anywhere;
+}
+.round-clock {
+  flex: none;
+  display: grid;
+  gap: var(--space-half);
+  text-align: right;
+}
+.round-clock time {
+  font: var(--weight-medium) var(--text-mark) / var(--line-heading) var(--font-mono);
+}
+.round-clock progress {
+  width: var(--space-8);
+  height: var(--space-half);
+  accent-color: var(--accent);
+}
+.word-cards {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+}
+.word-card {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: var(--space-half);
+  min-height: var(--word-card-height);
+  padding: var(--space-1);
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: var(--border);
+  box-shadow: var(--shadow);
+  font: var(--weight-medium) var(--word-card-title) / var(--line-heading) var(--font-display);
+  transform: rotate(var(--tilt));
+}
+.word-card:nth-child(even) {
+  transform: rotate(calc(-1 * var(--tilt)));
+}
+.word-card[aria-pressed="true"],
+.word-card[data-circled="true"] {
+  border-color: var(--accent);
+}
+.word-card[data-circled="true"] {
+  outline: var(--tie-width) solid var(--accent);
+  border-radius: 45%;
+}
+.word-stamp {
+  color: var(--accent);
+}
+.turnout,
+.dots {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+.dots i {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border: 1px solid var(--input-rule);
+  border-radius: 50%;
+}
+.dots i[data-filled="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+.reveal-panel {
+  text-align: center;
+  padding: var(--space-4);
+}
+.reveal-panel .word-cards {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.reveal-panel .word-card {
+  min-height: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+}
+.drawing-editor {
+  display: grid;
+  grid-template-columns: minmax(0, var(--drawing-width)) minmax(0, var(--tool-width));
+  gap: var(--space-3);
+  align-items: start;
+}
+.drawing-board,
+.drawing-frozen {
+  overflow: hidden;
+}
+.drawing-frozen {
+  max-width: var(--drawing-width);
+}
+.canvas-surface {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: var(--canvas-surface);
+}
+.drawing-board .canvas-surface {
+  touch-action: none;
+  overscroll-behavior: contain;
+  cursor: crosshair;
+}
+.swatches {
+  display: flex;
+  gap: var(--space-half);
+  flex-wrap: wrap;
+}
+.swatch {
+  padding: 0;
+  width: var(--tap);
+  min-height: var(--tap);
+  display: grid;
+  place-items: center;
+}
+.swatch::before {
+  content: "";
+  background: var(--swatch);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+}
+.swatch[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 var(--tie-width) var(--accent);
+}
+.swatch[data-color="ink"] {
+  --swatch: var(--swatch-ink);
+}
+.swatch[data-color="graphite"] {
+  --swatch: var(--swatch-graphite);
+}
+.swatch[data-color="vermilion"] {
+  --swatch: var(--swatch-vermilion);
+}
+.swatch[data-color="ochre"] {
+  --swatch: var(--swatch-ochre);
+}
+.swatch[data-color="moss"] {
+  --swatch: var(--swatch-moss);
+}
+.swatch[data-color="slate"] {
+  --swatch: var(--swatch-slate);
+}
+.blind-note,
+.round-notice {
+  padding: var(--space-2);
+}
+.blind-note {
+  border-style: dashed;
+  color: var(--muted);
+}
+.live-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--live-columns), minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.live-tile {
+  min-width: 0;
+}
+.live-open {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-height: var(--control-height);
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+}
+.live-open:disabled {
+  opacity: 1;
+}
+.live-caption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-half);
+  padding: var(--space-half) var(--space-1);
+  overflow-wrap: anywhere;
+}
+.submitted-preview {
+  display: grid;
+  padding: var(--space-half);
+  width: var(--preview-width);
+}
+[data-layout="compact"] {
+  --word-card-height: 6rem;
+  --live-columns: 2;
+}
+[data-layout="compact"] .round-screen {
+  padding: var(--space-2);
+}
+[data-layout="compact"] .drawing-editor {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+[data-layout="compact"] .drawing-tools {
+  gap: var(--space-1);
+}
+[data-layout="compact"] .word-cards {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}

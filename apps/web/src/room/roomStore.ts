@@ -7,6 +7,7 @@ type RoomState = {
   connection: "idle" | "connecting" | "online" | "reconnecting" | "offline" | "syncing";
   session: Pick<SessionAck, "roomCode" | "memberId"> | null;
   snapshot: RoomSnapshot | null;
+  pensDown: RoomSnapshot | null;
   peek: PeekAck | null;
   pending: string | null;
   exit: Exit | null;
@@ -19,6 +20,7 @@ export function initialRoom(code: string | null): RoomState {
     connection: "idle",
     session: null,
     snapshot: null,
+    pensDown: null,
     peek: null,
     pending: null,
     exit: null,

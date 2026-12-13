@@ -31,6 +31,7 @@ type Chunk = {
 export class CanvasStore {
   strokes: Stroke[] = [];
   cursor = 0;
+  activeStrokeId: string | undefined;
   pending = true;
   hidden = false;
   blurred = false;
@@ -52,7 +53,8 @@ export class CanvasStore {
     for (const listener of this.listeners) listener();
   }
 
-  install(strokes: Stroke[], cursor: number) {
+  install(strokes: Stroke[], cursor: number, activeStrokeId?: string) {
+    this.activeStrokeId = activeStrokeId;
     this.strokes = strokes;
     this.cursor = cursor;
     this.pending = false;
@@ -70,7 +72,11 @@ export class CanvasStore {
       this.invalidate();
       return true;
     }
-    this.install(applyMutation(this.strokes, mut), seq);
+    this.install(
+      applyMutation(this.strokes, mut),
+      seq,
+      mut.kind === "points" && !mut.done ? mut.strokeId : undefined,
+    );
     return false;
   }
 

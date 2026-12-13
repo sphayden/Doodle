@@ -12,7 +12,8 @@ import type {
 import { io } from "socket.io-client";
 import type { Socket } from "socket.io-client";
 import { observeClock } from "../clock";
-import { liveCanvas, resetGallery, resetLive } from "../canvas/canvasStore";
+import { installBaseline, liveCanvas, resetGallery, resetLive } from "../canvas/canvasStore";
+import { drawingOutbox } from "./outbox";
 import { navigate, roomCode } from "../route";
 import { getRoom, initialRoom, updateRoom } from "./roomStore";
 import type { Exit } from "./roomStore";
@@ -74,14 +75,32 @@ function snapshot(value: RoomSnapshot, sent?: number) {
   if (previous?.roundId !== value.roundId) resetLive();
   if (previous?.gameId !== value.gameId) resetGallery();
   observeClock(value.serverNow, sent);
-  updateRoom({ snapshot: value });
+  drawingOutbox.update(value);
+  if (
+    previous?.phase === "drawing" &&
+    previous.roundId === value.roundId &&
+    (value.phase === "judging" || value.phase === "results")
+  ) {
+    updateRoom({ snapshot: value, pensDown: previous });
+    setTimeout(() => {
+      if (getRoom().pensDown === previous) updateRoom({ pensDown: null });
+    }, 850);
+  } else {
+    const pensDown = getRoom().pensDown;
+    updateRoom({ snapshot: value, pensDown: pensDown?.roundId === value.roundId ? pensDown : null });
+  }
 }
 
 function install(ack: SessionAck, sent: number) {
   credentials = { token: ack.resumeToken, proof: ack.bindingProof };
   saveSession(ack.roomCode, ack.nickname, ack.resumeToken);
   snapshot(ack.snapshot, sent);
-  if (ack.ownCanvas) liveCanvas(ack.memberId).install(ack.ownCanvas.strokes, ack.ownCanvas.throughSeq);
+  resetLive();
+  drawingOutbox.bind(
+    (payload) => send("canvas:mut", payload),
+    ack.ownCanvas?.strokes ?? [],
+    ack.ownCanvas?.throughSeq ?? 0,
+  );
   updateRoom({
     code: ack.roomCode,
     session: { roomCode: ack.roomCode, memberId: ack.memberId },
@@ -104,7 +123,9 @@ function finish(exit: Exit, retainToken = false) {
   }
   resetLive();
   resetGallery();
-  updateRoom({ exit, connection: "idle", snapshot: null, session: null, pending: null });
+  drawingOutbox.disconnect();
+  drawingOutbox.reset();
+  updateRoom({ exit, connection: "idle", snapshot: null, pensDown: null, session: null, pending: null });
   socket.disconnect();
 }
 
@@ -165,12 +186,15 @@ function open(code: string | null) {
   credentials = code ? loadCredentials(code) : null;
   resetLive();
   resetGallery();
+  drawingOutbox.disconnect();
+  drawingOutbox.reset();
   updateRoom({ ...initialRoom(code), connection: "connecting" });
   client.on("connect", () => {
     void enter(client);
   });
   client.on("disconnect", (reason) => {
     if (client !== socket || getRoom().exit) return;
+    drawingOutbox.disconnect();
     updateRoom({ connection: reason === "io server disconnect" ? "offline" : "reconnecting", pending: null });
   });
   client.on("connect_error", () => {
@@ -181,6 +205,28 @@ function open(code: string | null) {
   });
   client.on("room:snapshot", (value) => {
     if (client === socket && getRoom().session?.roomCode === value.roomCode) snapshot(value);
+  });
+  drawingOutbox.onFailure = (code) => updateRoom({ toast: errorText(code) });
+  const liveEventAllowed = (roundId: string) => {
+    const { snapshot, connection } = getRoom();
+    return (
+      client === socket &&
+      connection === "online" &&
+      snapshot?.phase === "drawing" &&
+      snapshot.roundId === roundId &&
+      snapshot.you.canSeeLive
+    );
+  };
+  client.on("canvas:baseline", (event) => {
+    if (liveEventAllowed(event.roundId)) installBaseline(event);
+  });
+  client.on("canvas:frame", ({ roundId, items }) => {
+    if (!liveEventAllowed(roundId)) return;
+    const gaps = items.filter(({ canvasId, seq, mut }) => liveCanvas(canvasId).append(seq, mut));
+    if (gaps.length) void send("canvas:sync", { roundId, canvasIds: gaps.map(({ canvasId }) => canvasId) });
+  });
+  client.on("canvas:hidden", (event) => {
+    if ("canvasId" in event && liveEventAllowed(event.roundId)) liveCanvas(event.canvasId).hide(false);
   });
   const terminal =
     (exit: Exit) =>

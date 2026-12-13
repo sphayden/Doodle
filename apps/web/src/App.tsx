@@ -2,6 +2,8 @@ import { roomCode, navigate } from "./route";
 import { leaveRoom, retry } from "./room/socket";
 import { useRoom } from "./room/roomStore";
 import { ids } from "./testids";
+import { Drawing } from "./screens/Drawing";
+import { WordVote } from "./screens/WordVote";
 import { Entry, ExitScreen } from "./screens/Entry";
 import { copyInvite, Lobby } from "./screens/Lobby";
 
@@ -15,7 +17,7 @@ const phases = {
 };
 
 export function App() {
-  const { code, connection, exit, snapshot, toast } = useRoom((state) => state);
+  const { code, connection, exit, snapshot, pensDown, toast } = useRoom((state) => state);
   const phase = snapshot && phases[snapshot.phase];
   return (
     <div className="shell" data-testid={ids.app}>
@@ -82,8 +84,14 @@ export function App() {
                 )}
               </div>
             )}
-            {snapshot.phase === "lobby" ? (
+            {pensDown ? (
+              <Drawing key={pensDown.roundId} room={pensDown} locked />
+            ) : snapshot.phase === "lobby" ? (
               <Lobby room={snapshot} />
+            ) : snapshot.phase === "wordVote" ? (
+              <WordVote key={snapshot.roundId} room={snapshot} />
+            ) : snapshot.phase === "drawing" ? (
+              <Drawing key={snapshot.roundId} room={snapshot} />
             ) : (
               <section className="panel exit">
                 <h1>{phase}</h1>

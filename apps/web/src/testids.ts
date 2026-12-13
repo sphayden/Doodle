@@ -117,6 +117,8 @@ export const ids = {
   cancel: "cancel-action",
   blindPanel: "blind-panel",
   liveGrid: "live-grid",
+  liveEnlarge: "enlarge-live-drawing",
+  liveDialog: "live-drawing-dialog",
   liveDone: "live-done",
   liveAway: "live-away",
   liveWaiting: "live-waiting",

@@ -6,6 +6,8 @@ export function Dialog({
   title,
   closeId,
   onClose,
+  closeLabel = "Close",
+  closeDisabled = false,
   children,
   sheet = false,
 }: {
@@ -13,6 +15,8 @@ export function Dialog({
   title: string;
   closeId: string;
   onClose: () => void;
+  closeLabel?: string;
+  closeDisabled?: boolean;
   children: ReactNode;
   sheet?: boolean;
 }) {
@@ -34,13 +38,13 @@ export function Dialog({
       aria-labelledby={`${id}-title`}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        if (!closeDisabled) onClose();
       }}
     >
       <header className="dialog-header">
         <h2 id={`${id}-title`}>{title}</h2>
-        <button type="button" data-testid={closeId} onClick={onClose}>
-          Close
+        <button type="button" data-testid={closeId} disabled={closeDisabled} onClick={onClose}>
+          {closeLabel}
         </button>
       </header>
       {children}

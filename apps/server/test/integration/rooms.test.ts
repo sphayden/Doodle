@@ -234,6 +234,34 @@ describe("session and input boundaries", () => {
     await x.draw(b, roundId);
   });
 
+  it("uses the configured proxy hop without accepting malformed or short chains as rate-limit keys", async () => {
+    const x = (h = await harness({ TRUST_PROXY: "2" }));
+    const peek = { roomCode: "ABCD" };
+    const direct = await x.connect();
+    for (let i = 0; i < 5; i++) expect((await direct.send("room:peek", peek)).ok).toBe(true);
+
+    for (const forwarded of ["192.0.2.1", "garbage, 192.0.2.2", "192.0.2.1, , 192.0.2.2"]) {
+      const peer = await x.connect({ "X-Forwarded-For": forwarded });
+      expect(await peer.send("room:peek", peek)).toMatchObject({ code: "RATE_LIMITED" });
+    }
+    const proxied = await x.connect({ "X-Forwarded-For": "192.0.2.1, 192.0.2.2" });
+    expect((await proxied.send("room:peek", peek)).ok).toBe(true);
+  });
+
+  it("continues enforcing the transport budget after a socket leaves its room", async () => {
+    const x = (h = await harness());
+    const peer = await x.connect();
+    await x.create(peer);
+    const receiver = x.server.io.sockets.sockets.get(peer.socket.id!)!;
+    expect(await peer.send("room:leave", {})).toEqual({ ok: true });
+    expect(receiver.data.binding).toBeUndefined();
+
+    receiver.conn.transport.writable = false;
+    receiver.conn.send("x".repeat(LIMITS.sendBudgetBytes));
+    await x.until(() => peer.socket.connected).toBe(false);
+    expect((await fetch(x.url + "/healthz")).ok).toBe(true);
+  });
+
   it("handles malformed payloads for every command, raw garbage, and oversize frames", async () => {
     const x = (h = await harness());
     const peer = await x.connect();

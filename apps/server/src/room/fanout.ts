@@ -41,11 +41,7 @@ interface Delivery {
   dirty: Set<string>;
   frame: FrameItem[];
   frameBytes: number;
-  queued: number;
-  inFlight: number;
-  release: () => void;
   gallery?: { round: Round; entries: string[]; replay?: Replay };
-  drain: () => void;
 }
 
 export class Fanout {
@@ -53,7 +49,11 @@ export class Fanout {
   private nextReplay = 1;
   private timer?: TimerHandle;
   private roundId?: string;
-  highWater = { transport: 0, deferred: 0 };
+  readonly highWater = { transport: 0, deferred: 0 };
+
+  private observeTransport(socket: GameSocket) {
+    this.highWater.transport = Math.max(this.highWater.transport, socket.data.sendBudget.highWater);
+  }
 
   constructor(
     private readonly state: RoomState,
@@ -68,7 +68,6 @@ export class Fanout {
 
   attach(memberId: string, socket: GameSocket) {
     this.detach(memberId);
-    const conn = socket.conn;
     const viewer: Delivery = {
       socket,
       view: [],
@@ -77,55 +76,20 @@ export class Fanout {
       dirty: new Set(),
       frame: [],
       frameBytes: 0,
-      queued: 0,
-      inFlight: 0,
-      drain: () => {
-        viewer.inFlight = 0;
-        queueMicrotask(() => {
-          if (this.viewers.get(memberId) === viewer) this.enqueue(() => this.pump(viewer));
-        });
-      },
-      release: () => {
-        transport.off("drain", viewer.drain);
-        conn.off("packetCreate", packetCreate);
-        conn.off("flush", flush);
-        conn.off("upgrade", upgrade);
-      },
-    };
-    const packetCreate = (packet: { data?: unknown }) => {
-      viewer.queued +=
-        (typeof packet.data === "string" ? Buffer.byteLength(packet.data) : bytes(packet.data ?? "")) + 8;
-      const outstanding = viewer.queued + viewer.inFlight;
-      this.highWater.transport = Math.max(this.highWater.transport, outstanding);
-      // Control messages and acks also share the transport. A peer that stops draining
-      // cannot accumulate an unbounded queue of those messages.
-      if (outstanding > LIMITS.sendBudgetBytes)
-        queueMicrotask(() => {
-          if (this.viewers.get(memberId) === viewer) socket.disconnect(true);
-        });
-    };
-    const flush = () => {
-      viewer.inFlight += viewer.queued;
-      viewer.queued = 0;
-    };
-    let transport = conn.transport;
-    const upgrade = () => {
-      transport.off("drain", viewer.drain);
-      transport = conn.transport;
-      transport.on("drain", viewer.drain);
-      viewer.drain();
     };
     this.viewers.set(memberId, viewer);
-    conn.on("packetCreate", packetCreate);
-    conn.on("flush", flush);
-    conn.on("upgrade", upgrade);
-    transport.on("drain", viewer.drain);
+    socket.data.sendBudget.onDrain(() => {
+      queueMicrotask(() => {
+        if (this.viewers.get(memberId) === viewer) this.enqueue(() => this.pump(viewer));
+      });
+    });
   }
 
   detach(memberId: string) {
     const delivery = this.viewers.get(memberId);
     if (!delivery) return;
-    delivery.release();
+    this.observeTransport(delivery.socket);
+    delivery.socket.data.sendBudget.onDrain();
     this.viewers.delete(memberId);
   }
 
@@ -165,10 +129,13 @@ export class Fanout {
   }
 
   private fits(v: Delivery, size: number) {
-    return v.queued + v.inFlight + size <= LIMITS.sendBudgetBytes - LIMITS.baselineChunkBytes;
+    return v.socket.data.sendBudget.fits(size);
   }
 
   phaseChanged() {
+    if (!this.state.gameId || this.state.phase === "wordVote") {
+      for (const viewer of this.viewers.values()) viewer.gallery = undefined;
+    }
     const next = this.state.phase === "drawing" ? this.state.round?.id : undefined;
     if (next === this.roundId) return;
     this.roundId = next;
@@ -181,7 +148,6 @@ export class Fanout {
       viewer.dirty.clear();
       viewer.frame = [];
       viewer.frameBytes = 0;
-      if (next) viewer.gallery = undefined;
     }
   }
 
@@ -271,6 +237,7 @@ export class Fanout {
     const payload = { roundId: this.roundId!, items };
     if (!this.fits(v, bytes(payload) + 64)) return false;
     v.socket.emit("canvas:frame", payload);
+    this.observeTransport(v.socket);
     return true;
   }
 
@@ -349,6 +316,7 @@ export class Fanout {
         };
         if (!this.fits(v, bytes(payload) + 64)) return;
         v.socket.emit("canvas:baseline", payload);
+        this.observeTransport(v.socket);
         job.index++;
       }
       while (job.catchUp.length) {
@@ -397,6 +365,7 @@ export class Fanout {
         };
         if (!this.fits(v, bytes(payload) + 64)) return;
         v.socket.emit("gallery:entry", payload);
+        this.observeTransport(v.socket);
         job.index++;
       }
       gallery.entries.shift();

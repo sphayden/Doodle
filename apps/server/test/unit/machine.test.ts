@@ -40,6 +40,19 @@ function setup(count = 2, settings: Partial<ReturnType<typeof newRoom>["settings
   return { state, machine, members, rules, clock, command, start, drawing };
 }
 
+it("bounds lifetime nickname blocks while allowing existing seats to be kicked or resumed", () => {
+  const { state, machine, members, command } = setup();
+  for (let i = 0; i < 1022; i++) state.blocked.add("blocked " + i);
+  expect(machine.join("Fresh", "player", "token", "proof", 0)).toMatchObject({ code: "LIMIT_EXCEEDED" });
+  const [host, guest] = members as [Member, Member];
+  machine.disconnect(guest, 0);
+  machine.reconnect(guest, "replacement proof", 1);
+  expect(guest.connected).toBe(true);
+  expect(command(host, { name: "room:kick", data: { memberId: guest.id } })).toEqual({ ok: true });
+  expect(machine.join("b", "player", "token", "proof", 1)).toMatchObject({ code: "NICKNAME_BLOCKED" });
+  expect(machine.join("Fresh", "player", "token", "proof", 1)).toMatchObject({ code: "LIMIT_EXCEEDED" });
+});
+
 describe("D12b drawing cutoff scenarios", () => {
   const submit = (person: number, second: number) => ({ person, second, action: "submit" as const });
   const drop = (person: number, second: number) => ({ person, second, action: "drop" as const });

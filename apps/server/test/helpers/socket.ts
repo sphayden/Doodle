@@ -65,8 +65,8 @@ export async function harness(env: NodeJS.ProcessEnv = {}) {
   const server = await startServer({ clock, config });
   const url = `http://127.0.0.1:${server.port}`;
   const peers: Peer[] = [];
-  async function connect() {
-    const socket = io(url, { transports: ["websocket"], reconnection: false, forceNew: true });
+  async function connect(extraHeaders?: Record<string, string>) {
+    const socket = io(url, { transports: ["websocket"], reconnection: false, forceNew: true, extraHeaders });
     const peer = new Peer(socket);
     peers.push(peer);
     await new Promise<void>((resolve, reject) => {

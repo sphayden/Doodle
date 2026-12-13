@@ -70,6 +70,7 @@ const hostOnly = new Set<RoomCommand>([
 ]);
 const fail = (code: AckError["code"]): AckError => ({ ok: false, code });
 const ok = { ok: true } as const;
+const MAX_ROOM_NICKNAME_BLOCKS = 1024;
 
 export function preview(state: RoomState): StartPreview {
   const connectedPlayers = [...state.members.values()].filter(
@@ -171,6 +172,8 @@ export class Machine {
     if (s.settings.locked) return fail("ROOM_LOCKED");
     const nicknameKey = (name: string) => name.normalize("NFKC").toLowerCase();
     if (s.blocked.has(nicknameKey(nickname))) return fail("NICKNAME_BLOCKED");
+    // Reserve room for every current seat to be kicked without forgetting earlier blocks.
+    if (s.blocked.size + s.members.size >= MAX_ROOM_NICKNAME_BLOCKS) return fail("LIMIT_EXCEEDED");
     const used = new Set([...s.members.values()].map((m) => nicknameKey(m.nickname)));
     let name = nickname;
     for (let n = 2; used.has(nicknameKey(name)) || s.blocked.has(nicknameKey(name)); n++) {

@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { COMMAND_NAMES, PROTOCOL_VERSION, RATE_LIMITS, commandSchemas } from "@doodle/protocol";
 import type {
   AckError,
@@ -12,6 +13,7 @@ import type { Scheduler } from "../core/scheduler";
 import type { Logger } from "../log";
 import type { Registry } from "../room/registry";
 import { KeyedRateLimiter, TokenBucket } from "./rateLimit";
+import { trackSendBudget } from "./sendBudget";
 import type { GameSocket } from "./sessions";
 
 const known = new Set<string>(COMMAND_NAMES);
@@ -21,11 +23,9 @@ const invalid = { ok: false, code: "INVALID_PAYLOAD" } as const;
 function ip(socket: GameSocket, hops: number): string {
   const forwarded = socket.handshake.headers["x-forwarded-for"];
   if (!hops || typeof forwarded !== "string") return socket.handshake.address;
-  const chain = forwarded
-    .split(",")
-    .map((address) => address.trim())
-    .filter(Boolean);
-  return chain[Math.max(0, chain.length - hops)] ?? socket.handshake.address;
+  const chain = forwarded.split(",").map((address) => address.trim());
+  const address = chain.at(-hops);
+  return address && isIP(address) ? address : socket.handshake.address;
 }
 
 export function gateway(
@@ -42,6 +42,8 @@ export function gateway(
     now,
   );
   io.on("connection", (socket) => {
+    socket.data.sendBudget = trackSendBudget(socket);
+    const clientIp = ip(socket, trustProxy);
     const general = new TokenBucket(RATE_LIMITS.general.capacity, RATE_LIMITS.general.refillPerSec, now);
     const strokes = new TokenBucket(RATE_LIMITS.strokes.capacity, RATE_LIMITS.strokes.refillPerSec, now);
     socket.onAny((name: string, ...args: unknown[]) => {
@@ -67,7 +69,7 @@ export function gateway(
           return;
         }
         if (!known.has(name)) {
-          log.debug("Unknown socket event", { ip: ip(socket, trustProxy) });
+          log.debug("Unknown socket event", { ip: clientIp });
           respond(invalid);
           return;
         }
@@ -76,7 +78,7 @@ export function gateway(
           return;
         }
         const command = name as CommandName;
-        if ((command === "room:create" || command === "room:peek") && !keyed.take(ip(socket, trustProxy))) {
+        if ((command === "room:create" || command === "room:peek") && !keyed.take(clientIp)) {
           respond(limited);
           return;
         }

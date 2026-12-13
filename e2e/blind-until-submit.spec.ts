@@ -44,7 +44,8 @@ test("a watcher sees live strokes while players draw", async ({ browser }) => {
     const code = await createRoom(a.page, "Ada");
     await joinRoom(b.page, code, "Bo");
     await joinRoom(w.page, code, "Wren");
-    await byId(w.page, ids.watch).check();
+    await byId(w.page, ids.watch).click();
+    await expect(byId(w.page, ids.watch)).toBeChecked();
     await expect(byId(a.page, ids.watching)).toHaveCount(1);
     await chooseSettings(a.page, { [ids.rounds]: 1, [ids.judgeMode]: "ai" });
     await startGame(a.page);

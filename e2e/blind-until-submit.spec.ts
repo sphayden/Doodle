@@ -41,6 +41,7 @@ test("a watcher sees live strokes while players draw", async ({ browser }) => {
   const b = await newPlayer(browser);
   const w = await newPlayer(browser);
   try {
+    const wFrames = recordFrames(w.page); // before navigation: page.on("websocket") only sees new sockets
     const code = await createRoom(a.page, "Ada");
     await joinRoom(b.page, code, "Bo");
     await joinRoom(w.page, code, "Wren");
@@ -51,7 +52,6 @@ test("a watcher sees live strokes while players draw", async ({ browser }) => {
     await startGame(a.page);
     await voteFirstWord(a.page);
     await voteFirstWord(b.page);
-    const wFrames = recordFrames(w.page);
     await drawStroke(a.page, 0);
     await expect.poll(() => wFrames.some((f) => strokeEvents.test(f.text))).toBe(true);
   } finally {

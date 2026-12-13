@@ -709,7 +709,6 @@ legend {
   --gallery-columns: 4;
   --gallery-zoom: 34rem;
   --qr-size: 12rem;
-  --landscape-board-width: 50vw;
 }
 .phase-heading {
   display: flex;
@@ -869,7 +868,6 @@ legend {
 
 :root {
   --score-height: 24rem;
-  --landscape-board-height: 120dvh;
 }
 .score-scroll {
   max-block-size: var(--score-height);
@@ -891,10 +889,58 @@ legend {
   color: var(--accent);
 }
 @media (orientation: landscape) and (max-height: 540px) {
+  html:has(.drawing-editor) {
+    overflow: hidden;
+  }
+  .shell:has(.drawing-editor) {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    block-size: 100dvh;
+  }
+  .shell:has(.drawing-editor) .topbar {
+    --header-height: var(--tap);
+    padding: var(--space-1) var(--space-2);
+  }
+  main:has(.drawing-editor),
+  .drawing-screen:has(.drawing-editor),
+  .drawing-stage:has(.drawing-editor) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-block-size: 0;
+  }
+  .drawing-screen:has(.drawing-editor) {
+    padding: var(--space-1) var(--space-2);
+    --round-title: var(--text-mark);
+  }
   .drawing-editor,
   [data-layout="compact"] .drawing-editor {
-    grid-template-columns:
-      minmax(0, min(var(--drawing-width), var(--landscape-board-width), var(--landscape-board-height)))
-      minmax(0, 1fr);
+    flex: 1;
+    min-block-size: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(var(--tool-width), 45%));
+    grid-template-rows: minmax(0, 1fr);
+    gap: var(--space-2);
+    align-items: stretch;
+  }
+  .drawing-board {
+    container-type: size;
+    display: grid;
+    place-items: center;
+  }
+  .drawing-board .canvas-surface {
+    inline-size: min(100cqw, 100cqh * 4 / 3);
+  }
+  .drawing-tools {
+    align-content: start;
+    gap: var(--space-1);
+    overflow: auto;
+  }
+  .shell:has(.drawing-editor) .toast {
+    position: fixed;
+    inset-block-start: var(--space-1);
+    inset-inline-start: var(--space-1);
+    z-index: 1;
+    margin: 0;
   }
 }

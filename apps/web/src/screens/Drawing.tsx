@@ -239,8 +239,8 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
       time - (member.awaySince ?? time) >= TIMERS.silentReconnectMs,
   );
   return (
-    <section className="round-screen stack" data-testid={ids.drawing}>
-      <div className="stack" data-testid={stateId}>
+    <section className="round-screen drawing-screen stack" data-testid={ids.drawing}>
+      <div className="drawing-stage stack" data-testid={stateId}>
         <header className="round-heading">
           <div>
             <p className="label">Draw this</p>

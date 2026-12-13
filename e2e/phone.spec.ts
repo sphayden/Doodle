@@ -46,7 +46,15 @@ test("phone: the canvas fits portrait and landscape and takes a touch stroke @ph
       .toBeCloseTo(4 / 3, 1);
     const landscape = (await canvas.boundingBox())!;
     expect(landscape.x + landscape.width).toBeLessThanOrEqual(844);
-    // Landscape height is not asserted: a 4:3 canvas under the header scrolls on a 390 px-tall viewport (known gap, see NOTES).
+    expect(landscape.x).toBeGreaterThanOrEqual(0);
+    expect(landscape.y).toBeGreaterThanOrEqual(0);
+    expect(landscape.y + landscape.height).toBeLessThanOrEqual(390);
+    expect(
+      await a.page.evaluate(() => {
+        const root = document.documentElement;
+        return root.scrollHeight === root.clientHeight && root.scrollWidth === root.clientWidth;
+      }),
+    ).toBe(true);
   } finally {
     await closeAll(a.context, b.context);
   }

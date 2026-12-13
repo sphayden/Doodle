@@ -38,11 +38,7 @@ export function gateway(
   limits: RateLimitConfig = RATE_LIMITS,
 ) {
   const now = () => clock.now();
-  const keyed = new KeyedRateLimiter(
-    limits.createPerIp.capacity,
-    limits.createPerIp.refillPerSec,
-    now,
-  );
+  const keyed = new KeyedRateLimiter(limits.createPerIp.capacity, limits.createPerIp.refillPerSec, now);
   io.on("connection", (socket) => {
     socket.data.sendBudget = trackSendBudget(socket);
     const clientIp = ip(socket, trustProxy);

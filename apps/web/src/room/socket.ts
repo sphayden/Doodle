@@ -121,12 +121,7 @@ function snapshot(value: RoomSnapshot, sent?: number) {
     const briefResults = value.phase === "results" && (value.deadlineAt ?? Infinity) - value.serverNow < 2000;
     updateRoom({
       ...standings,
-      lastGame:
-        value.phase === "lobby"
-          ? previous?.view.phase === "gameOver"
-            ? previous.view
-            : state.lastGame
-          : null,
+      lastGame: value.view.phase === "lobby" ? (value.view.lastGame ?? null) : null,
       snapshot: value,
       pensDown: !briefResults && pensDown?.roundId === value.roundId ? pensDown : null,
     });

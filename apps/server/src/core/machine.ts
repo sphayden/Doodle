@@ -23,7 +23,7 @@ import type { JudgeOutput } from "../judge/provider";
 import { canvasVisible, materialize, mutate, newCanvas } from "./canvas";
 import type { Effect } from "./effects";
 import { shuffled } from "./rng";
-import { tally } from "./scoring";
+import { roomStandings, tally } from "./scoring";
 import type { Member, RoomState, Rules } from "./state";
 import { canSeeCanvas, canSeeLive } from "./visibility";
 import { nextWake } from "./wake";
@@ -296,6 +296,7 @@ export class Machine {
     if (plan.mode === "unscored" && !data.confirmUnscored)
       return { ...fail("CONFIRM_REQUIRED"), startPreview: plan };
     this.reset();
+    this.state.lastGame = undefined;
     this.state.gameId = this.rules.id();
     this.state.gameRounds = this.state.settings.rounds;
     this.state.judgingPlan = { mode: plan.mode, aiFallback: plan.aiFallback };
@@ -639,10 +640,18 @@ export class Machine {
       case "game:start":
       case "game:rematch":
         return this.start(action.data, now);
-      case "game:lobby":
+      case "game:lobby": {
+        const standings = roomStandings(s);
+        s.lastGame = {
+          standings,
+          endedEarly: s.endedEarly,
+          noWinner: !standings.some((row) => row.total > 0),
+          roundsPlayed: s.archives.length,
+        };
         this.reset();
         this.phase("lobby");
         break;
+      }
       case "game:end":
         if (s.waitingAt === undefined) return fail("WRONG_PHASE");
         this.endEarly();

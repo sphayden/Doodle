@@ -1,7 +1,7 @@
 import { PROTOCOL_VERSION } from "@doodle/protocol";
 import type { RoomSnapshot } from "@doodle/protocol";
 import { connectedVoters, preview } from "./machine";
-import { standings } from "./scoring";
+import { roomStandings } from "./scoring";
 import type { Member, RoomState, Rules } from "./state";
 import { canSeeLive } from "./visibility";
 
@@ -11,16 +11,11 @@ export function project(s: RoomState, member: Member, now: number, { timers }: R
   const inRound = r?.canvases.has(member.id) ?? false;
   const submitted = r?.submitted.has(member.id) ?? false;
   const live = canSeeLive(s, member);
-  const totals = () =>
-    standings(
-      s.archives.flatMap((a) => (a.result ? [a.result.entries] : [])),
-      [...s.members.values()].filter((m) => m.role === "player"),
-    );
   let view: RoomSnapshot["view"];
   let deadlineAt = s.deadlineAt;
   switch (s.phase) {
     case "lobby":
-      view = { phase: "lobby" };
+      view = s.lastGame ? { phase: "lobby", lastGame: s.lastGame } : { phase: "lobby" };
       break;
     case "wordVote": {
       const voters = connectedVoters(s, r!.canvases.keys());
@@ -98,7 +93,7 @@ export function project(s: RoomState, member: Member, now: number, { timers }: R
       view = {
         ...r!.result!,
         phase: "results",
-        standings: totals(),
+        standings: roomStandings(s),
         waiting: s.waitingAt === undefined ? undefined : { deadlineAt: s.waitingAt },
       };
       break;
@@ -121,7 +116,7 @@ export function project(s: RoomState, member: Member, now: number, { timers }: R
           )
             best.set(row.memberId, { row, roundNumber: round.number });
         }
-      const standings = totals();
+      const standings = roomStandings(s);
       view = {
         phase: "gameOver",
         standings,

@@ -461,3 +461,34 @@ it("lets the host end a waiting game early after keeping the published round", (
   expect(state.archives).toHaveLength(1);
   expect(b!.role).toBe("watcher");
 });
+
+it("publishes a finished game's lobby summary to late joiners and clears it on start", () => {
+  const { state, members, rules, machine, drawing, command, start, clock } = setup(2, { rounds: 1 });
+  drawing();
+  for (let phase = 0; phase < 2; phase++) {
+    clock.advance(state.deadlineAt! - clock.now());
+    machine.catchUp(clock.now());
+  }
+  expect(state.phase).toBe("gameOver");
+  expect(
+    machine.dispatch(members[0]!, { name: "game:lobby", data: { gameId: state.gameId! } }, clock.now()),
+  ).toEqual({
+    ok: true,
+  });
+  const late = machine.join("Late", "watcher", "late-token", "late-proof", clock.now()) as Member;
+  const snapshot = project(state, late, clock.now(), rules);
+  expect(snapshot.gameId).toBeNull();
+  expect(snapshot.view).toMatchObject({
+    phase: "lobby",
+    lastGame: { roundsPlayed: 1, noWinner: true, endedEarly: false },
+  });
+  expect(state.lastGame?.standings).toHaveLength(2);
+  expect(
+    command(members[0]!, { name: "game:start", data: { revision: state.previewRevision - 1 } }),
+  ).toMatchObject({
+    code: "STALE_ROUND",
+  });
+  expect(state.lastGame).toBeDefined();
+  expect(start()).toEqual({ ok: true });
+  expect(state.lastGame).toBeUndefined();
+});

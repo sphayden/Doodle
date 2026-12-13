@@ -1,6 +1,15 @@
 import { POINTS } from "@doodle/protocol";
 import type { Ballot, ResultEntry, Standing } from "@doodle/protocol";
 
+import type { RoomState } from "./state";
+
+export function roomStandings(state: RoomState): Standing[] {
+  return standings(
+    state.archives.flatMap((round) => (round.result ? [round.result.entries] : [])),
+    [...state.members.values()].filter((member) => member.role === "player"),
+  );
+}
+
 function rank<T extends { rank: number }>(rows: T[], compare: (a: T, b: T) => number): T[] {
   rows.sort(compare);
   let place = 0;

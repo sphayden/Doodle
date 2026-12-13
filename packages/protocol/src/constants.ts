@@ -1,5 +1,5 @@
 /** Bumped whenever a breaking change is made to commands, events or payload shapes. */
-export const PROTOCOL_VERSION = 2;
+export const PROTOCOL_VERSION = 3;
 
 /**
  * The single logical canvas. 4:3. Strokes are stored normalized (0..1 on both axes), so this

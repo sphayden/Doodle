@@ -1,4 +1,4 @@
-import type { PeekAck, RoomSnapshot, SessionAck, Standing } from "@doodle/protocol";
+import type { LastGame, PeekAck, RoomSnapshot, SessionAck, Standing } from "@doodle/protocol";
 import { useMemo, useSyncExternalStore } from "react";
 
 export type Exit = "full" | "locked" | "missing" | "kicked" | "closed" | "otherTab" | "takeover" | "updated";
@@ -8,7 +8,7 @@ type RoomState = {
   session: Pick<SessionAck, "roomCode" | "memberId"> | null;
   snapshot: RoomSnapshot | null;
   pensDown: RoomSnapshot | null;
-  lastGame: Extract<RoomSnapshot["view"], { phase: "gameOver" }> | null;
+  lastGame: LastGame | null;
   previousStandings: Standing[];
   latestStandings: Standing[];
   peek: PeekAck | null;

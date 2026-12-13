@@ -2,6 +2,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_DRAW_TIME_SEC, DEFAULT_ROUNDS } from "@dood
 import type {
   Ballot,
   JudgeHealth,
+  LastGame,
   Phase,
   Role,
   RoundResult,
@@ -83,6 +84,7 @@ export interface RoomState {
   members: Map<string, Member>;
   blocked: Set<string>;
   gameId?: string;
+  lastGame?: LastGame;
   gameRounds?: Settings["rounds"];
   judgingPlan?: { mode: "players" | "ai" | "unscored"; aiFallback: Settings["aiFallback"] };
   usedWords: Set<string>;

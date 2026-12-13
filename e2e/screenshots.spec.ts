@@ -57,8 +57,16 @@ test("capture key screens @phone", async ({ browser }, info) => {
     await shot(a.page, "08-judging");
     for (const p of [a, b, c]) {
       const tiles = byId(p.page, ids.gallery);
-      await tiles.nth(0).click();
-      await byId(p.page, ids.first).click();
+      for (let i = 0; i < 3; i++) {
+        await tiles.nth(i).click();
+        const first = byId(p.page, ids.first);
+        if (await first.isEnabled()) {
+          if (p === a) await shot(a.page, "08b-judging-pick");
+          await first.click();
+          break;
+        }
+        await byId(p.page, ids.galleryClose).click();
+      }
       await byId(p.page, ids.ballot).click();
     }
     await expect(byId(a.page, ids.results)).toBeVisible({ timeout: 30_000 });

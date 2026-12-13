@@ -8,10 +8,21 @@ import {
 async function castBallot(page: Page) {
   await expect(byId(page, ids.playerJudging)).toBeVisible({ timeout: 20_000 });
   const tiles = byId(page, ids.gallery);
-  await tiles.nth(0).click();
-  await byId(page, ids.first).click();
-  await tiles.nth(1).click();
-  await byId(page, ids.second).click();
+  await expect(tiles).toHaveCount(4);
+  // Open each tile; your own drawing can't be picked, so pick 1st then 2nd from the others.
+  let picked = 0;
+  for (let i = 0; i < 4 && picked < 2; i++) {
+    await tiles.nth(i).click();
+    const button = byId(page, picked === 0 ? ids.first : ids.second);
+    await expect(button).toBeVisible();
+    if (await button.isEnabled()) {
+      await button.click();
+      picked++;
+    } else {
+      await byId(page, ids.galleryClose).click();
+    }
+  }
+  expect(picked).toBe(2);
   await byId(page, ids.ballot).click();
   await expect(byId(page, ids.ballotCast)).toBeVisible();
 }

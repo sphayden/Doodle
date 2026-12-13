@@ -82,7 +82,7 @@ export async function submitDrawing(page: Page) {
   const submit = byId(page, ids.submit);
   await expect(submit).toBeEnabled();
   await submit.click();
-  await byId(page, ids.submitConfirm).getByTestId(ids.confirm).click();
+  await byId(page, ids.submitConfirm).click(); // the "Submit" button inside the "Submit and watch?" dialog
   await expect(byId(page, ids.submitted)).toBeVisible();
 }
 

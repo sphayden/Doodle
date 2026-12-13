@@ -66,6 +66,9 @@ test("phone: touch drawing reaches the server and the canvas stays 4:3 @phone", 
         return Math.round((b2.width / b2.height) * 100) / 100;
       })
       .toBeCloseTo(4 / 3, 1);
+    const land = (await canvas.boundingBox())!;
+    expect(land.x).toBeGreaterThanOrEqual(0);
+    expect(land.x + land.width).toBeLessThanOrEqual(844);
   } finally {
     await closeAll(a.context, b.context);
   }

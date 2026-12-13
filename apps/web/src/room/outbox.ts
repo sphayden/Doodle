@@ -77,6 +77,9 @@ export class Outbox {
       mut.kind === "points" &&
       !tail.done &&
       tail.strokeId === mut.strokeId &&
+      tail.tool === mut.tool &&
+      tail.colorId === mut.colorId &&
+      tail.sizeId === mut.sizeId &&
       tail.points.length + mut.points.length <= LIMITS.pointsPerBatchMax
     ) {
       this.queue[this.queue.length - 1] = {

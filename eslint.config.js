@@ -1,5 +1,6 @@
 // @ts-check
 import js from "@eslint/js";
+import reactHooks from "eslint-plugin-react-hooks";
 import globals from "globals";
 import tseslint from "typescript-eslint";
 
@@ -27,6 +28,11 @@ export default tseslint.config(
       "no-console": "off",
       eqeqeq: ["error", "always"],
     },
+  },
+  {
+    ...reactHooks.configs.flat.recommended,
+    files: ["apps/web/src/**/*.{ts,tsx}"],
+    languageOptions: { globals: globals.browser },
   },
   {
     files: ["apps/server/src/core/**/*.ts"],

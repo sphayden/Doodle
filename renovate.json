@@ -21,6 +21,18 @@
       "groupName": "Vite"
     },
     {
+      "matchPackageNames": ["perfect-freehand"],
+      "groupName": "Perfect Freehand"
+    },
+    {
+      "matchPackageNames": ["socket.io", "socket.io-client"],
+      "groupName": "Socket.IO"
+    },
+    {
+      "matchPackageNames": ["zod"],
+      "groupName": "Zod"
+    },
+    {
       "matchPackageNames": ["typescript"],
       "allowedVersions": "<6.1"
     },

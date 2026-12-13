@@ -52,14 +52,16 @@ export function updateRoom(patch: Partial<RoomState>) {
   for (const listener of listeners) listener();
 }
 
+function selectorSnapshot<T>(select: (state: RoomState) => T, isEqual: (a: T, b: T) => boolean) {
+  let cached: { value: T } | undefined;
+  return () => {
+    const value = select(getRoom());
+    if (!cached || !isEqual(cached.value, value)) cached = { value };
+    return cached.value;
+  };
+}
+
 export function useRoom<T>(select: (state: RoomState) => T, isEqual = Object.is): T {
-  const getSelection = useMemo(() => {
-    let cached: { value: T } | undefined;
-    return () => {
-      const value = select(getRoom());
-      if (!cached || !isEqual(cached.value, value)) cached = { value };
-      return cached.value;
-    };
-  }, [select, isEqual]);
+  const getSelection = useMemo(() => selectorSnapshot(select, isEqual), [select, isEqual]);
   return useSyncExternalStore(subscribe, getSelection);
 }

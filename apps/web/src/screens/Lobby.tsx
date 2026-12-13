@@ -2,27 +2,20 @@ import { useState } from "react";
 import { MIN_PLAYERS, ROOM_CAP, WORD_OPTION_COUNT } from "@doodle/protocol";
 import type { RoomSnapshot, StartPreview } from "@doodle/protocol";
 import { Dialog } from "../components/Dialog";
-import { updateRoom, useRoom } from "../room/roomStore";
+import { useRoom } from "../room/roomStore";
 import { errorText, leaveRoom, roomAction } from "../room/socket";
+import { HostMenu, ShareMenu } from "../components/RoomMenus";
 import { inviteUrl } from "../route";
 import { ids } from "../testids";
 import { Settings } from "./Settings";
 
 const modeName = { players: "Players vote", ai: "AI judge", unscored: "Unscored" };
-export async function copyInvite(code: string) {
-  try {
-    await navigator.clipboard.writeText(inviteUrl(location.origin, code));
-    updateRoom({ toast: "Link copied." });
-  } catch {
-    updateRoom({ toast: "Couldn’t copy the link. Select it to copy it manually." });
-  }
-}
-
 export function Lobby({ room }: { room: RoomSnapshot }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [confirm, setConfirm] = useState<StartPreview | null>(null);
   const [error, setError] = useState("");
-  const { connection, pending } = useRoom((state) => state);
+  const { connection, pending, lastGame } = useRoom((state) => state);
+  const winners = lastGame?.standings.filter((row) => row.rank === 1) ?? [];
   const preview = room.startPreview;
   const host = room.roster.find((seat) => seat.memberId === room.hostId);
   const watching = room.you.role === "watcher";
@@ -60,22 +53,7 @@ export function Lobby({ room }: { room: RoomSnapshot }) {
             value={url}
             onFocus={(event) => event.target.select()}
           />
-          <button data-testid={ids.copy} onClick={() => void copyInvite(room.roomCode)}>
-            Copy link
-          </button>
-          {typeof navigator.share === "function" && (
-            <button
-              data-testid={ids.share}
-              onClick={() => {
-                void navigator.share({ title: "Join my Doodle room", url }).catch((reason: unknown) => {
-                  if (!(reason instanceof DOMException && reason.name === "AbortError"))
-                    void copyInvite(room.roomCode);
-                });
-              }}
-            >
-              Share
-            </button>
-          )}
+          <ShareMenu code={room.roomCode} />
         </div>
         <h2 className="label roster-title">
           Players · {room.roster.length} of {ROOM_CAP}
@@ -96,7 +74,7 @@ export function Lobby({ room }: { room: RoomSnapshot }) {
                   you
                 </span>
               )}
-              {seat.awaySince !== undefined && (
+              {!seat.connected && seat.awaySince !== undefined && (
                 <span className="seat-status" data-testid={ids.away}>
                   Away
                 </span>
@@ -111,11 +89,23 @@ export function Lobby({ room }: { room: RoomSnapshot }) {
                   Host
                 </span>
               )}
+              <HostMenu room={room} memberId={seat.memberId} />
             </li>
           ))}
         </ul>
       </div>
       <aside className="lobby-side stack">
+        {lastGame && (
+          <section className="panel stack status-panel" data-testid={ids.lastGame}>
+            <h2>Last game</h2>
+            <p>
+              {lastGame.noWinner
+                ? "No winner"
+                : `${winners.map((row) => row.nickname).join(" and ")} · ${winners[0]?.total ?? 0} pts`}
+            </p>
+            {lastGame.endedEarly && <p>Game ended early.</p>}
+          </section>
+        )}
         <div className="panel stack settings-summary">
           <h2>{room.you.isHost ? "Host settings" : "Room settings"}</h2>
           <p>

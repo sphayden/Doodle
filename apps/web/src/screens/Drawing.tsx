@@ -1,12 +1,13 @@
 import { BRUSH_SIZES, hasVisibleMark, PALETTE, TIMERS } from "@doodle/protocol";
 import type { RoomSnapshot, Stroke } from "@doodle/protocol";
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Surface } from "../canvas/Surface";
 import { useCapture } from "../canvas/capture";
 import { Dialog } from "../components/Dialog";
 import { getRoom, useRoom } from "../room/roomStore";
 import { drawingOutbox as outbox } from "../room/outbox";
-import { errorText, roomAction, send } from "../room/socket";
+import { errorText, send } from "../room/socket";
+import { useDrawingWakeLock } from "./drawingWakeLock";
 import { screenFor } from "../screen";
 import { ids } from "../testids";
 import { LiveGrid } from "./LiveGrid";
@@ -31,6 +32,41 @@ function Editor({ roundId }: { roundId: string }) {
     setError("");
     setDialog(action);
   }
+
+  useEffect(() => {
+    function shortcut(event: KeyboardEvent) {
+      if (
+        dialog ||
+        pending ||
+        event.altKey ||
+        event.repeat ||
+        (event.target instanceof HTMLElement &&
+          event.target.closest("input, textarea, select, [contenteditable], dialog"))
+      )
+        return;
+      const key = event.key.toLowerCase();
+      if ((event.metaKey || event.ctrlKey) && key !== "z") return;
+      if (key === "b") setTool("pen");
+      else if (key === "e") setTool("eraser");
+      else if (key === "z" && outbox.preview.strokes.length) {
+        capture.finish();
+        outbox.push({ kind: "undo" });
+      } else if (key === "1" || key === "2" || key === "3") setSize(Number(key) - 1);
+      else if (
+        key === "enter" &&
+        online &&
+        visible &&
+        !(event.target instanceof HTMLElement && event.target.closest("button, a"))
+      ) {
+        capture.finish();
+        setError("");
+        setDialog("submit");
+      } else return;
+      event.preventDefault();
+    }
+    window.addEventListener("keydown", shortcut);
+    return () => window.removeEventListener("keydown", shortcut);
+  }, [capture, dialog, online, pending, visible]);
 
   async function submit() {
     setPending(true);
@@ -150,7 +186,7 @@ function Editor({ roundId }: { roundId: string }) {
       )}
       {dialog === "submit" && (
         <Dialog
-          id={ids.submitConfirm}
+          id={ids.submitDialog}
           title="Submit and watch?"
           closeId={ids.cancel}
           closeLabel="Keep drawing"
@@ -167,7 +203,7 @@ function Editor({ roundId }: { roundId: string }) {
           )}
           <button
             className="primary"
-            data-testid={ids.confirm}
+            data-testid={ids.submitConfirm}
             disabled={pending || !online || !visible}
             onClick={() => void submit()}
           >
@@ -182,6 +218,7 @@ function Editor({ roundId }: { roundId: string }) {
 export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?: boolean }) {
   const time = useServerTime();
   const { view, roundId, startsAt, deadlineAt } = room;
+  useDrawingWakeLock(!locked && room.you.inRound && !room.you.submitted);
   if (view.phase !== "drawing" || !roundId || startsAt === null || deadlineAt === null) return null;
   const screen = locked ? "timesUp" : screenFor(room, time);
   if (screen === "reveal") return <WordReveal result={view.wordResult} remaining={startsAt - time} />;
@@ -209,7 +246,7 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
             <p className="label">Draw this</p>
             <h1 data-testid={ids.chosen}>{view.word}</h1>
           </div>
-          <RoundClock time={locked ? end : time} end={end} duration={Math.max(1, end - startsAt)} />
+          <RoundClock drawing time={locked ? end : time} end={end} duration={Math.max(1, end - startsAt)} />
         </header>
         <div className="turnout">
           <span className="label">
@@ -255,12 +292,7 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
                     (nextRole === "player" ? (
                       <p>You’ll draw next round.</p>
                     ) : (
-                      <button
-                        data-testid={ids.switchToDrawing}
-                        onClick={() => void roomAction("room:role", { role: "player" })}
-                      >
-                        Draw next round
-                      </button>
+                      <p>You can switch to drawing after the round.</p>
                     ))}
                 </div>
               )}

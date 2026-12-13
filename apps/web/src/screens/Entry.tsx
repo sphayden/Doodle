@@ -17,6 +17,7 @@ export function Entry({ code }: { code: string | null }) {
   const ready = connection === "online" && (!code || peek?.exists);
 
   function submit() {
+    if (!ready || pending) return;
     const name = NicknameSchema.safeParse(nickname);
     if (!name.success) {
       setError(`Enter a nickname up to ${LIMITS.nicknameMax} characters.`);

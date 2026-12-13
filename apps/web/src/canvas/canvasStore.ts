@@ -35,6 +35,7 @@ export class CanvasStore {
   pending = true;
   hidden = false;
   blurred = false;
+  locallyHidden = false;
   version = 0;
   private replay = -1;
   private chunks = new Map<number, Stroke[]>();
@@ -82,7 +83,10 @@ export class CanvasStore {
 
   chunk(chunk: Chunk, cursor = 0) {
     if (this.hidden || chunk.replayId < this.replay) return;
-    if (chunk.blurred) this.blurred = true;
+    if (chunk.blurred && !this.blurred) {
+      this.blurred = true;
+      this.update();
+    }
     if (chunk.replayId > this.replay) {
       this.replay = chunk.replayId;
       this.chunks.clear();
@@ -94,6 +98,11 @@ export class CanvasStore {
     const strokes = Array.from({ length: chunk.chunkCount }, (_, i) => this.chunks.get(i) ?? []).flat();
     this.chunks.clear();
     this.install(strokes, cursor);
+  }
+
+  toggleLocalHide() {
+    this.locallyHidden = !this.locallyHidden;
+    this.update();
   }
 
   hide(blurred: boolean) {
@@ -123,6 +132,9 @@ export const liveCanvas = (id: string) => get(live, id);
 export const galleryCanvas = (id: string) => get(frozen, id);
 export function resetLive() {
   live.clear();
+}
+export function invalidateGallery() {
+  for (const store of frozen.values()) store.invalidate();
 }
 export function resetGallery() {
   frozen.clear();

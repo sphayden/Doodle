@@ -12,7 +12,14 @@ import type {
 import { io } from "socket.io-client";
 import type { Socket } from "socket.io-client";
 import { observeClock } from "../clock";
-import { installBaseline, liveCanvas, resetGallery, resetLive } from "../canvas/canvasStore";
+import {
+  galleryCanvas,
+  installBaseline,
+  invalidateGallery,
+  liveCanvas,
+  resetGallery,
+  resetLive,
+} from "../canvas/canvasStore";
 import { drawingOutbox } from "./outbox";
 import { navigate, roomCode } from "../route";
 import { getRoom, initialRoom, updateRoom } from "./roomStore";
@@ -70,10 +77,25 @@ export async function roomAction<K extends CommandName>(event: K, payload: Comma
 }
 
 function snapshot(value: RoomSnapshot, sent?: number) {
-  const previous = getRoom().snapshot;
+  const state = getRoom();
+  const previous = state.snapshot;
   if (previous && value.revision < previous.revision) return;
   if (previous?.roundId !== value.roundId) resetLive();
-  if (previous?.gameId !== value.gameId) resetGallery();
+  const newGame = previous?.gameId !== value.gameId;
+  if (newGame) resetGallery();
+  const standings =
+    value.view.phase === "results"
+      ? {
+          latestStandings: value.view.standings,
+          previousStandings: newGame
+            ? []
+            : previous?.phase === "results" && previous.roundId === value.roundId
+              ? state.previousStandings
+              : state.latestStandings,
+        }
+      : newGame
+        ? { latestStandings: [], previousStandings: [] }
+        : {};
   observeClock(value.serverNow, sent);
   drawingOutbox.update(value);
   if (
@@ -81,13 +103,33 @@ function snapshot(value: RoomSnapshot, sent?: number) {
     previous.roundId === value.roundId &&
     (value.phase === "judging" || value.phase === "results")
   ) {
-    updateRoom({ snapshot: value, pensDown: previous });
+    const remaining = (value.deadlineAt ?? Infinity) - value.serverNow;
+    if (
+      remaining < 2000 &&
+      (value.phase === "results" ||
+        (value.view.phase === "judging" && value.view.effectiveMode === "players"))
+    ) {
+      updateRoom({ ...standings, snapshot: value, pensDown: null });
+      return;
+    }
+    updateRoom({ ...standings, snapshot: value, pensDown: previous });
     setTimeout(() => {
       if (getRoom().pensDown === previous) updateRoom({ pensDown: null });
     }, 850);
   } else {
     const pensDown = getRoom().pensDown;
-    updateRoom({ snapshot: value, pensDown: pensDown?.roundId === value.roundId ? pensDown : null });
+    const briefResults = value.phase === "results" && (value.deadlineAt ?? Infinity) - value.serverNow < 2000;
+    updateRoom({
+      ...standings,
+      lastGame:
+        value.phase === "lobby"
+          ? previous?.view.phase === "gameOver"
+            ? previous.view
+            : state.lastGame
+          : null,
+      snapshot: value,
+      pensDown: !briefResults && pensDown?.roundId === value.roundId ? pensDown : null,
+    });
   }
 }
 
@@ -195,6 +237,7 @@ function open(code: string | null) {
   client.on("disconnect", (reason) => {
     if (client !== socket || getRoom().exit) return;
     drawingOutbox.disconnect();
+    invalidateGallery();
     updateRoom({ connection: reason === "io server disconnect" ? "offline" : "reconnecting", pending: null });
   });
   client.on("connect_error", () => {
@@ -225,7 +268,43 @@ function open(code: string | null) {
     const gaps = items.filter(({ canvasId, seq, mut }) => liveCanvas(canvasId).append(seq, mut));
     if (gaps.length) void send("canvas:sync", { roundId, canvasIds: gaps.map(({ canvasId }) => canvasId) });
   });
+  client.on("gallery:entry", (event) => {
+    const { snapshot } = getRoom();
+    if (client !== socket || !snapshot || snapshot.gameId !== event.gameId) return;
+    const { view } = snapshot;
+    const listed =
+      view.phase === "gameOver"
+        ? view.roundsSummary
+            .find((round) => round.roundId === event.roundId && round.roundNumber === event.roundNumber)
+            ?.entries.some((entry) => entry.entryId === event.entryId)
+        : snapshot.roundId === event.roundId &&
+          snapshot.roundNumber === event.roundNumber &&
+          (view.phase === "judging"
+            ? view.entryIds.includes(event.entryId)
+            : view.phase === "results" && view.entries.some((entry) => entry.entryId === event.entryId));
+    if (!listed) return;
+    const store = galleryCanvas(event.entryId);
+    if (store.pending) store.chunk(event);
+    else if (event.blurred && !store.blurred) store.hide(true);
+  });
+  client.on("room:notice", ({ kind, nickname, memberId }) => {
+    if (client !== socket || !getRoom().session) return;
+    if (kind === "host_changed") updateRoom({ toast: `${nickname} is now the host.` });
+    if (kind === "role_changed" && getRoom().session?.memberId === memberId)
+      updateRoom({ toast: "Your drawing role was updated." });
+  });
   client.on("canvas:hidden", (event) => {
+    const { snapshot } = getRoom();
+    if (
+      "entryId" in event &&
+      client === socket &&
+      snapshot?.gameId &&
+      (snapshot.roundId === event.roundId ||
+        (snapshot.view.phase === "gameOver" &&
+          snapshot.view.roundsSummary.some((round) => round.roundId === event.roundId)))
+    ) {
+      galleryCanvas(event.entryId).hide(event.phase === "postscore");
+    }
     if ("canvasId" in event && liveEventAllowed(event.roundId)) liveCanvas(event.canvasId).hide(false);
   });
   const terminal =

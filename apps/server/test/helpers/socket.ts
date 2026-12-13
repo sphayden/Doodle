@@ -59,6 +59,7 @@ export async function harness(env: NodeJS.ProcessEnv = {}) {
     PORT: "0",
     HOST: "127.0.0.1",
     LOG_LEVEL: "silent",
+    NODE_ENV: "test",
     DOODLE_FAST_TIMERS: "1",
     ...env,
   });

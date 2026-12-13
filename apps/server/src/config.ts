@@ -38,9 +38,11 @@ const timerVars = Object.keys(TIMERS).map(
 
 export function readConfig(raw: NodeJS.ProcessEnv = process.env) {
   const env = envSchema.parse(raw);
-  if (env.NODE_ENV === "production" && env.DOODLE_CREATE_PER_IP_CAPACITY !== undefined) {
-    // Never allowed in production, even with DOODLE_ALLOW_TEST_TIMERS=1: it weakens abuse limits.
-    throw new Error("DOODLE_CREATE_PER_IP_CAPACITY is a test-only override and is refused in production");
+  if (env.NODE_ENV !== "test" && env.DOODLE_CREATE_PER_IP_CAPACITY !== undefined) {
+    // Allow-list: only NODE_ENV=test may use it (never production, unset or misspelled), even with DOODLE_ALLOW_TEST_TIMERS=1: it weakens abuse limits.
+    throw new Error(
+      "DOODLE_CREATE_PER_IP_CAPACITY is a test-only override and is refused unless NODE_ENV=test (refused in production)",
+    );
   }
   const tuned = [
     ...timerVars.map(([, key]) => key),

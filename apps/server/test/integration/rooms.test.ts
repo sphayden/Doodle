@@ -240,6 +240,25 @@ describe("session and input boundaries", () => {
     await x.draw(b, roundId);
   });
 
+  it("shares one per-IP bucket between room:create and room:peek, sized by the test override", async () => {
+    const x = (h = await harness({ DOODLE_CREATE_PER_IP_CAPACITY: "7" }));
+    // Every socket here shares 127.0.0.1; a seat can create only once, so creates use fresh sockets.
+    for (let i = 0; i < 7; i++) {
+      const peer = await x.connect();
+      const ack =
+        i % 2 === 0
+          ? await peer.send("room:create", { v: PROTOCOL_VERSION, nickname: `Host${i}` })
+          : await peer.send("room:peek", { roomCode: "ABCD" });
+      expect(ack.ok).toBe(true);
+    }
+    const peer = await x.connect();
+    expect(await peer.send("room:peek", { roomCode: "ABCD" })).toMatchObject({ code: "RATE_LIMITED" });
+    const other = await x.connect();
+    expect(await other.send("room:create", { v: PROTOCOL_VERSION, nickname: "Again" })).toMatchObject({
+      code: "RATE_LIMITED",
+    });
+  });
+
   it("uses the configured proxy hop without accepting malformed or short chains as rate-limit keys", async () => {
     const x = (h = await harness({ TRUST_PROXY: "2" }));
     const peek = { roomCode: "ABCD" };

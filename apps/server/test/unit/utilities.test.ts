@@ -98,7 +98,14 @@ describe("room utilities", () => {
     );
     expect(() => readConfig({ MOCK_JUDGE_FAIL: "typo" })).toThrow();
     expect(readConfig({}).rateLimits.createPerIp.capacity).toBe(RATE_LIMITS.createPerIp.capacity);
-    expect(readConfig({ DOODLE_CREATE_PER_IP_CAPACITY: "500" }).rateLimits.createPerIp.capacity).toBe(500);
+    expect(
+      readConfig({ NODE_ENV: "test", DOODLE_CREATE_PER_IP_CAPACITY: "500" }).rateLimits.createPerIp.capacity,
+    ).toBe(500);
+    for (const nodeEnv of [undefined, "", "prod", "Production", "development"]) {
+      expect(() => readConfig({ NODE_ENV: nodeEnv, DOODLE_CREATE_PER_IP_CAPACITY: "500" })).toThrow(
+        /refused/,
+      );
+    }
     expect(() => readConfig({ NODE_ENV: "production", DOODLE_CREATE_PER_IP_CAPACITY: "500" })).toThrow(
       /refused in production/,
     );
@@ -109,8 +116,8 @@ describe("room utilities", () => {
         DOODLE_CREATE_PER_IP_CAPACITY: "500",
       }),
     ).toThrow(/refused in production/);
-    expect(() => readConfig({ DOODLE_CREATE_PER_IP_CAPACITY: "0" })).toThrow();
-    expect(() => readConfig({ DOODLE_CREATE_PER_IP_CAPACITY: "10001" })).toThrow();
+    expect(() => readConfig({ NODE_ENV: "test", DOODLE_CREATE_PER_IP_CAPACITY: "0" })).toThrow();
+    expect(() => readConfig({ NODE_ENV: "test", DOODLE_CREATE_PER_IP_CAPACITY: "10001" })).toThrow();
     expect(() => readConfig({ PORT: "-1" })).toThrow();
   });
 });

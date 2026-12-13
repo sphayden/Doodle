@@ -258,12 +258,16 @@ export class RoomRuntime {
   }
 
   disconnect(socket: GameSocket) {
-    this.run(() => {
-      const member = this.find(socket);
-      if (!member) return;
-      this.unbind(member.id);
-      this.machine.disconnect(member, this.clock.now());
-    });
+    this.run(
+      () => {
+        const member = this.find(socket);
+        if (!member) return;
+        this.unbind(member.id);
+        this.machine.disconnect(member, this.clock.now());
+      },
+      undefined,
+      "disconnect",
+    );
   }
 
   private initialGallery(memberId: string) {

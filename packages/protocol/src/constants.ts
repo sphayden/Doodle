@@ -138,4 +138,4 @@ export const POINTS = { first: 2, second: 1 } as const;
 export const MIN_PLAYER_VOTERS = 3;
 export const RELAXED_SCALE = 1.5;
 export const AI_FALLBACKS = ["players_vote", "unscored"] as const;
-export const FRAME_INTERVAL_MS = 250;
+export const FRAME_INTERVAL_MS = 100;

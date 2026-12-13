@@ -6,6 +6,7 @@
 **/dist
 **/coverage
 **/test-results
+/reports
 **/playwright-report
 **/*.tsbuildinfo
 **/*.log

@@ -134,8 +134,8 @@ export function GalleryDialog({
     >
       <div className="stack gallery-view">
         <GalleryImage key={item.entryId} item={item} />
-        <GalleryNavigation previous={previous} next={next} />
         {children}
+        <GalleryNavigation previous={previous} next={next} />
         {!item.unavailable && !store.hidden && !store.blurred && (
           <HideActions
             room={room}

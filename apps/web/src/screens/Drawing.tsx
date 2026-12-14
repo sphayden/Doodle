@@ -146,6 +146,23 @@ const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cuto
             />
           ))}
         </div>
+        <div className="dock-group swatches" aria-label="Brush color" role="group">
+          {PALETTE.map((swatch) => (
+            <button
+              key={swatch.id}
+              className="swatch"
+              data-testid={ids.swatch}
+              data-color={swatch.id}
+              aria-label={swatch.name}
+              title={swatch.name}
+              aria-pressed={tool === "pen" && color === swatch.id}
+              onClick={() => {
+                setColor(swatch.id);
+                setTool("pen");
+              }}
+            />
+          ))}
+        </div>
         <div className="dock-group dock-history" aria-label="History" role="group">
           <button
             className="dock-icon"
@@ -170,23 +187,6 @@ const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cuto
           >
             <Icon path="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
           </button>
-        </div>
-        <div className="dock-group swatches" aria-label="Brush color" role="group">
-          {PALETTE.map((swatch) => (
-            <button
-              key={swatch.id}
-              className="swatch"
-              data-testid={ids.swatch}
-              data-color={swatch.id}
-              aria-label={swatch.name}
-              title={swatch.name}
-              aria-pressed={tool === "pen" && color === swatch.id}
-              onClick={() => {
-                setColor(swatch.id);
-                setTool("pen");
-              }}
-            />
-          ))}
         </div>
         <button
           className="primary dock-submit"
@@ -276,10 +276,12 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
         <header className="stage-hud">
           <div className="hud-word">
             <p className="label">Draw this</p>
-            <h1 data-testid={ids.chosen}>{view.word}</h1>
+            <h1 data-testid={ids.chosen} data-long={view.word.length > 14 || undefined}>
+              {view.word}
+            </h1>
           </div>
           <div className="hud-turnout">
-            <div className="turnout">
+            <div className="turnout" data-many={view.participantCount > 8 || undefined}>
               <span className="label">
                 {view.submittedCount} of {view.participantCount} done
               </span>

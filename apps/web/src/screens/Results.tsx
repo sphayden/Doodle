@@ -89,6 +89,9 @@ function RoundGallery({
   reveal?: number;
 }) {
   const entries = [...round.entries].sort((a, b) => a.rank - b.rank);
+  // Only a scored round has a winner to spotlight; unscored rounds are an equal-weight gallery.
+  const scored = round.mode !== "unscored" && !round.unscoredReason;
+  const winners = scored ? entries.filter((entry) => entry.rank === 1).length : 0;
   const featured = entries.slice(0, Math.min(4, entries.length));
   const remaining = entries.slice(4);
   const cards = entries.map((entry) => resultItem(entry, entry.rank === 1 ? round.feedback : undefined));
@@ -100,6 +103,7 @@ function RoundGallery({
       className="panel result-card"
       data-testid={ids.result}
       data-rank={entry.rank}
+      data-feature={(scored && entry.rank === 1) || undefined}
       key={entry.entryId}
     >
       <GalleryTile
@@ -120,7 +124,7 @@ function RoundGallery({
         {entry.hidden && <span data-testid={ids.resultHidden}>Hidden</span>}
         {entry.kicked && <span>Removed</span>}
         {!entry.blank && !entry.hidden && !entry.kicked && round.mode === "players" && (
-          <span>
+          <span className="result-picks">
             {entry.firstPicks} first · {entry.secondPicks} second
           </span>
         )}
@@ -129,7 +133,7 @@ function RoundGallery({
   );
   return (
     <div className="stack" data-testid={ids.roundGallery}>
-      <div className="result-grid">
+      <div className="result-grid" data-scored={scored} data-tied={winners > 1 || undefined}>
         {featured.map((entry, index) => renderEntry(entry, reveal < 4 && index < featured.length - reveal))}
       </div>
       {reveal === 4 && !!remaining.length && (
@@ -314,6 +318,7 @@ export function GameOver({ room }: { room: RoomSnapshot }) {
   const gallery = useGallery(gameId, round?.roundNumber ?? 0);
   if (view.phase !== "gameOver" || !gameId) return null;
   const currentGame = gameId;
+  const podium = view.standings.filter((row) => row.rank <= 3 && row.total > 0);
   const canStart =
     startPreview &&
     startPreview.connectedPlayers >= MIN_PLAYERS &&
@@ -351,21 +356,23 @@ export function GameOver({ room }: { room: RoomSnapshot }) {
             No winner · This game was unscored.
           </p>
         ) : (
-          <div className="podium" data-testid={ids.podium}>
-            {view.standings
-              .filter((row) => row.rank <= 3 && row.total > 0)
-              .map((row) => (
-                <article key={row.memberId} className="podium-place" data-rank={row.rank}>
-                  <span className="label">
-                    {rankText(
-                      row.rank,
-                      view.standings.some((peer) => peer !== row && peer.rank === row.rank),
-                    )}
-                  </span>
-                  <h2>{row.nickname}</h2>
-                  <p className="podium-points">{row.total} pts</p>
-                </article>
-              ))}
+          <div
+            className="podium"
+            data-testid={ids.podium}
+            data-tied={new Set(podium.map((row) => row.rank)).size < podium.length || undefined}
+          >
+            {podium.map((row) => (
+              <article key={row.memberId} className="podium-place" data-rank={row.rank}>
+                <span className="label">
+                  {rankText(
+                    row.rank,
+                    view.standings.some((peer) => peer !== row && peer.rank === row.rank),
+                  )}
+                </span>
+                <h2>{row.nickname}</h2>
+                <p className="podium-points">{row.total} pts</p>
+              </article>
+            ))}
           </div>
         )}
         <div className="gameover-body">

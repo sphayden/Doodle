@@ -925,7 +925,7 @@ legend {
   --hud-height: 5.5rem;
   --hud-word: 2rem;
   --dock-pad: var(--space-half);
-  --dock-rows: 2;
+  --dock-rows: 3;
 }
 [data-layout="compact"] .topbar-round {
   display: none;
@@ -942,7 +942,8 @@ legend {
   margin-inline: auto;
 }
 
-/* HUD: word left, turnout centred, clock right, progress rule across the stage. */
+/* HUD: word left, turnout centred, clock right, progress rule across the stage.
+   The prompt wraps (never truncates); long prompts drop one type step. */
 .stage-hud {
   display: grid;
   grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
@@ -959,9 +960,11 @@ legend {
 }
 .hud-word h1 {
   font-size: var(--hud-word);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.hud-word h1[data-long] {
+  font-size: var(--text-title);
 }
 .hud-turnout {
   grid-area: turnout;
@@ -1019,11 +1022,12 @@ legend {
   container-type: size;
 }
 [data-editing="true"] .stage-frame {
-  /* Canvas width is the largest 4:3 box that fits; HUD and dock share its edges. */
+  /* Width is the largest 4:3 box for the nominal HUD; a taller (wrapped) HUD
+     takes its row from the board, and the canvas re-fits inside it. */
   --board-height: calc(100cqh - var(--hud-height) - var(--dock-height) - 2 * var(--stage-gap));
   width: min(100cqw, var(--board-height) * 4 / 3);
   block-size: 100%;
-  grid-template-rows: var(--hud-height) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
 }
 .drawing-editor {
   display: grid;
@@ -1051,7 +1055,8 @@ legend {
   cursor: crosshair;
 }
 
-/* Dock: a floating pill attached to the canvas's bottom edge. */
+/* Dock: a floating pill attached to the canvas's bottom edge. Visual order is
+   DOM order everywhere: tools · sizes · colours · undo/clear · Submit. */
 .dock {
   grid-area: dock;
   justify-self: center;
@@ -1072,19 +1077,9 @@ legend {
   display: flex;
   align-items: center;
 }
-.dock-group + .dock-group,
-.dock-submit {
+.dock-group + .dock-group {
   padding-inline-start: var(--space-1);
   border-inline-start: var(--border);
-}
-.dock-submit {
-  border-inline-start: 0;
-}
-.dock-history {
-  order: 1;
-}
-.dock-submit {
-  order: 2;
 }
 .dock button {
   min-height: var(--tap);
@@ -1143,10 +1138,8 @@ legend {
 .dock .swatch[aria-pressed="true"]::before {
   transform: scale(1.15);
 }
-.dock-submit {
-  padding-inline: var(--space-3);
-}
 .dock .dock-submit {
+  padding-inline: var(--space-3);
   border-color: var(--accent);
 }
 @keyframes rise {
@@ -1156,7 +1149,8 @@ legend {
   }
 }
 
-/* Phone portrait: dock is two rows — tools · sizes · history, then colours · submit. */
+/* Phone portrait: canvas centred in the middle band, the dock pinned to the
+   thumb zone in three rows — tools · sizes / colours / undo · clear · Submit. */
 [data-layout="compact"] .stage-hud {
   grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
@@ -1166,16 +1160,15 @@ legend {
   align-items: end;
 }
 [data-layout="compact"] .hud-turnout {
-  grid-template-columns: auto minmax(0, 1fr);
   justify-items: start;
-  align-items: center;
-  column-gap: var(--space-2);
   padding: 0;
 }
 [data-layout="compact"] .hud-turnout .blind-note {
-  justify-self: end;
-  text-align: end;
   font-size: var(--text-label);
+}
+[data-layout="compact"] .turnout[data-many] .dots,
+[data-editing="true"] .turnout[data-many] .dots {
+  display: none;
 }
 [data-layout="compact"] .dock {
   justify-self: stretch;
@@ -1183,31 +1176,23 @@ legend {
 }
 [data-layout="compact"] [data-editing="true"] .stage-frame {
   width: 100%;
-  grid-template-rows: auto auto;
-  align-content: start;
-}
-[data-layout="compact"] [data-editing="true"] .drawing-editor {
-  grid-template-rows: auto auto;
-}
-[data-layout="compact"] [data-editing="true"] .drawing-board {
-  block-size: min(100cqw * 3 / 4, 100cqh - var(--hud-height) - var(--dock-height) - 2 * var(--stage-gap));
-}
-[data-layout="compact"] .dock-history {
-  order: 0;
 }
 [data-layout="compact"] .dock-group + .dock-group {
   padding-inline-start: var(--space-half);
 }
-[data-layout="compact"] .dock .swatches {
+[data-layout="compact"] .dock .swatches,
+[data-layout="compact"] .dock .dock-history {
   padding-inline-start: 0;
   border-inline-start: 0;
 }
-[data-layout="compact"] .dock-submit {
+[data-layout="compact"] .dock .dock-submit {
   flex: 1;
   padding-inline: var(--space-1);
 }
 
-/* Phone landscape: HUD column · canvas · dock along the canvas's right edge. */
+/* Phone landscape: HUD column · canvas · dock along the canvas's right edge.
+   The dock is a 6-track grid so each group starts its own row: tools (2 wide),
+   sizes (3), colours (3 + 3), undo · clear (2 wide), Submit (full). */
 @media (orientation: landscape) and (max-height: 540px) {
   :root,
   [data-layout="compact"] {
@@ -1241,17 +1226,8 @@ legend {
   [data-editing="true"] .stage-hud .round-clock time {
     justify-self: start;
   }
-  [data-editing="true"] .hud-word h1 {
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
   [data-editing="true"] .hud-turnout {
-    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
-  }
-  [data-editing="true"] .hud-turnout .blind-note {
-    justify-self: start;
-    text-align: start;
   }
   [data-editing="true"] .drawing-editor {
     grid-column: 2 / -1;
@@ -1262,9 +1238,8 @@ legend {
   [data-editing="true"] .dock {
     align-self: center;
     display: grid;
-    grid-template-columns: repeat(3, var(--tap));
+    grid-template-columns: repeat(6, calc((3 * var(--tap) - 3 * var(--space-half)) / 6));
     gap: var(--space-half);
-    border-radius: calc(var(--tap) / 2 + var(--dock-pad));
   }
   [data-editing="true"] .dock-group {
     display: contents;
@@ -1273,54 +1248,50 @@ legend {
     padding: 0;
     border: 0;
   }
-  [data-editing="true"] .dock-history,
-  [data-editing="true"] .dock-submit {
-    order: 0;
-  }
-  [data-editing="true"] .dock-clear {
-    order: 1;
-  }
-  [data-editing="true"] .dock-submit {
-    order: 2;
+  [data-editing="true"] .dock button {
+    width: auto;
     grid-column: span 2;
+  }
+  [data-editing="true"] .dock-tools button,
+  [data-editing="true"] .dock-history button {
+    grid-column: span 3;
+  }
+  [data-editing="true"] .dock .dock-submit {
+    grid-column: 1 / -1;
     padding-inline: var(--space-1);
   }
 }
 
-/* Voting spotlight: one large drawing on the stage, a filmstrip beneath, the
-   ballot as a pill rail along the bottom edge. */
+/* Voting spotlight: one large drawing dead centre, the filmstrip wing on its
+   left and the ballot wing on its right. Both wings share the art's top and
+   bottom edges (row 1 of a two-row grid; the caption is row 2 via subgrid). */
 .spotlight {
   --spot-height: calc(100dvh - var(--header-height) - 2 * var(--stage-pad-block) - 11rem);
   --wing: 9rem;
+  --ballot-wing: 13rem;
 }
-/* Wide: filmstrip wing · spotlight · ballot wing, the spotlight dead centre. */
 .spotlight-body {
   display: grid;
+  /* Equal outer tracks keep the spotlight dead centre. */
   grid-template-columns:
-    minmax(var(--wing), 1fr)
+    minmax(var(--ballot-wing), 1fr)
     minmax(0, calc(max(var(--min-art-height), var(--spot-height)) * 4 / 3))
-    minmax(var(--wing), 1fr);
-  grid-template-areas: "strip spot ballot";
-  align-items: start;
-  gap: var(--space-4);
-}
-.spotlight-body > .spotlight-stage {
-  grid-area: spot;
-}
-.spotlight-body > .filmstrip {
-  grid-area: strip;
-}
-.spotlight-body > .ballot-bar {
-  grid-area: ballot;
+    minmax(var(--ballot-wing), 1fr);
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "strip spot ballot"
+    ". spot .";
+  column-gap: var(--space-4);
 }
 .spotlight .stage-frame {
-  width: min(100%, var(--stage-max));
+  width: min(100%, var(--stage-max) + 2 * var(--space-8));
 }
 .spotlight-stage {
-  margin: 0;
+  grid-area: spot;
   display: grid;
-  justify-items: center;
-  gap: var(--space-1);
+  grid-template-rows: subgrid;
+  margin: 0;
+  row-gap: var(--space-1);
   animation: rise var(--motion-normal) var(--ease) both;
 }
 .spotlight-open {
@@ -1339,7 +1310,6 @@ legend {
 .spotlight-stage figcaption {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   align-items: baseline;
   gap: var(--space-1);
 }
@@ -1354,20 +1324,28 @@ legend {
   color: var(--accent);
   border-color: var(--accent);
 }
+/* The filmstrip takes no intrinsic height: it fills the art's row and scrolls. */
 .filmstrip {
+  grid-area: strip;
   grid-template-columns: minmax(0, var(--wing));
   justify-content: end;
-  max-block-size: calc(max(var(--min-art-height), var(--spot-height)) + 4rem);
+  align-content: start;
+  contain: size;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Padding leaves room for the current tile's ring; the negative margin puts
+     the first tile's top on the art's top edge. */
+  margin-block: calc(-1 * var(--space-half));
   padding: var(--space-half);
+  padding-inline-end: var(--space-1);
 }
-.gallery-tile {
+.stage .gallery-tile {
   border-radius: var(--radius);
   transition:
     transform var(--motion-fast) var(--ease),
     border-color var(--motion-fast) var(--ease);
 }
-.gallery-caption {
+.stage .gallery-caption {
   display: flex;
   justify-content: center;
   align-items: center;
@@ -1380,13 +1358,20 @@ legend {
   box-shadow: 0 0 0 1px var(--ink);
   transform: translateX(var(--space-half));
 }
+/* Ballot wing: as tall as the art; hint on top, slots + Cast ballot on the art's bottom edge. */
 .spotlight .ballot-bar {
+  grid-area: ballot;
   justify-self: start;
+  display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   align-items: stretch;
-  width: min(100%, 15rem);
+  width: min(100%, var(--ballot-wing));
   gap: var(--space-2);
   box-shadow: var(--sheet-shadow);
+}
+.spotlight .ballot-bar > .spotlight-hint {
+  margin-block-end: auto;
 }
 .ballot-slots {
   display: grid;
@@ -1399,8 +1384,6 @@ legend {
 .ballot-slot {
   padding-block: var(--space-1);
   border-bottom: var(--border);
-}
-.ballot-slot {
   font-size: var(--text-small);
   color: var(--muted);
 }
@@ -1412,19 +1395,29 @@ legend {
 .ballot-slot[data-filled="true"] {
   color: var(--ink);
 }
+/* Phone: spotlight, a horizontally scrolling filmstrip (four per view), then
+   the ballot as a rail pinned to the bottom edge so it is always reachable. */
 [data-layout="compact"] .spotlight-body {
   grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
   grid-template-areas:
     "spot"
     "strip"
     "ballot";
-  gap: var(--space-2);
+  row-gap: var(--space-2);
+}
+[data-layout="compact"] .spotlight-stage {
+  grid-template-rows: none;
 }
 [data-layout="compact"] .filmstrip {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  max-block-size: none;
-  overflow: visible;
-  padding: 0;
+  contain: none;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 3 * var(--space-2)) / 4);
+  overflow-x: auto;
+  overflow-y: visible;
+  margin-block: 0;
+  padding: var(--space-1) 0 var(--space-half);
 }
 [data-layout="compact"] .filmstrip .gallery-tile[aria-current="true"] {
   transform: translateY(calc(-1 * var(--space-half)));
@@ -1433,65 +1426,88 @@ legend {
   font-size: var(--text-label);
 }
 [data-layout="compact"] .spotlight .ballot-bar {
+  position: sticky;
+  inset-block-end: var(--stage-pad-block);
   justify-self: stretch;
   width: auto;
   padding: var(--space-1) var(--space-2);
   gap: var(--space-1);
+}
+[data-layout="compact"] .spotlight .ballot-bar > .spotlight-hint {
+  display: none;
 }
 [data-layout="compact"] .ballot-slots {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   column-gap: var(--space-2);
 }
 
-/* Spotlight dialog: big drawing beside its pick controls. */
-.dialog:has(.gallery-view) {
+/* Spotlight dialog: big drawing beside its controls — picks first, then
+   Previous/Next, then moderation, each group behind a rule. */
+.stage .dialog:has(.gallery-view) {
   width: min(64rem, calc(100% - 2 * var(--space-2)));
 }
-.gallery-view {
+.stage .gallery-view {
   grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
   align-items: start;
 }
-.gallery-view > :first-child {
+.stage .gallery-view > :first-child {
   grid-row: 1 / span 4;
   width: min(100%, (100dvh - 14rem) * 4 / 3);
   margin: 0;
   border: var(--border);
   border-radius: var(--radius);
 }
-.gallery-view > .actions {
+.stage .gallery-view > .actions {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
-.gallery-view > .actions:has(.primary) > * {
+.stage .gallery-view > .actions:has(.primary) > * {
   grid-column: 1 / -1;
 }
-.gallery-view > .actions + .actions {
+.stage .gallery-view > .actions + .actions {
   padding-top: var(--space-2);
   border-top: var(--border);
 }
-[data-layout="compact"] .gallery-view {
+[data-layout="compact"] .stage .gallery-view {
   grid-template-columns: minmax(0, 1fr);
 }
-[data-layout="compact"] .gallery-view > :first-child {
+[data-layout="compact"] .stage .gallery-view > :first-child {
   grid-row: auto;
   width: 100%;
 }
 
-/* Results: the winner takes the spotlight, runners-up line up beneath it;
-   standings sit in a side rail that shares the stage's top edge. */
+/* Results: the stage is exactly winner + gutter + standings rail wide and
+   centred, so the heading, winner and runners share the left edge and the
+   mode/countdown head the standings column on the right edge. */
 .results-stage,
 .gameover-stage {
   --results-rail: 22rem;
+  --results-gutter: var(--space-4);
   --spot-height: calc(100dvh - var(--header-height) - 2 * var(--stage-pad-block) - 26rem);
+  --winner-width: max(var(--min-art-height), var(--spot-height)) * 4 / 3;
 }
-.results-stage .stage-frame,
-.gameover-stage .stage-frame {
-  width: 100%;
+.results-stage .stage-frame {
+  width: min(100%, var(--winner-width) + var(--results-gutter) + var(--results-rail));
   row-gap: var(--space-3);
+}
+.gameover-stage .stage-frame {
+  width: min(100%, var(--stage-max) + 2 * var(--space-8));
+  row-gap: var(--space-3);
+}
+.results-stage .stage-hud {
+  grid-template-columns: minmax(0, 1fr) var(--results-rail);
+  grid-template-areas:
+    "word turnout"
+    "word clock";
+  column-gap: var(--results-gutter);
+  row-gap: var(--space-half);
+}
+.results-stage .hud-turnout {
+  justify-items: start;
+  padding: 0;
 }
 .hud-next {
   grid-area: clock;
-  justify-self: end;
   font: var(--weight-medium) var(--text-base) / var(--line-heading) var(--font-mono);
 }
 .results-body {
@@ -1499,7 +1515,7 @@ legend {
   grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
   grid-template-areas: "main side";
   align-items: start;
-  gap: var(--space-4);
+  gap: var(--results-gutter);
 }
 .results-main {
   grid-area: main;
@@ -1507,24 +1523,30 @@ legend {
 .results-side {
   grid-area: side;
 }
+/* Scored: the winner (or tied winners, side by side) on top, runners beneath. */
 .result-grid {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
   align-items: start;
   gap: var(--space-2);
-  width: min(100%, max(var(--min-art-height), var(--spot-height)) * 4 / 3);
-  margin-inline: auto;
 }
 .result-grid > .result-card {
   flex: 1 1 0;
   min-width: 0;
   animation: rise var(--motion-normal) var(--ease) both;
 }
-.result-grid > .result-card:first-child {
+.result-grid > .result-card[data-feature] {
   flex-basis: 100%;
   border-color: var(--accent);
   box-shadow: var(--sheet-shadow);
+}
+.result-grid[data-tied] > .result-card[data-feature] {
+  flex-basis: calc(50% - var(--space-1));
+}
+/* Unscored: an equal-weight, rank-free gallery. */
+.result-grid[data-scored="false"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
 }
 .result-card {
   overflow: hidden;
@@ -1534,16 +1556,19 @@ legend {
   border-radius: 0;
   box-shadow: none;
 }
+.result-card .gallery-tile:focus-visible {
+  outline-offset: -2px;
+}
 .result-card .gallery-caption {
   font: var(--weight-medium) var(--text-base) / var(--line-heading) var(--font-display);
 }
-.result-grid > .result-card:first-child .gallery-caption {
+.result-card[data-feature] .gallery-caption {
   font-size: var(--text-title);
 }
 .result-score {
   border-top: var(--border);
 }
-.result-grid > .result-card:first-child .result-score strong:first-child {
+.result-card[data-feature] .result-score strong:first-child {
   color: var(--accent);
 }
 .skip-reveal {
@@ -1554,22 +1579,25 @@ legend {
   flex: 1;
 }
 .judge-feedback {
-  justify-self: center;
-  text-align: center;
+  justify-self: start;
   border-inline-start: 0;
+  padding-inline: 0;
   font-size: var(--text-base);
   font-style: italic;
   color: var(--graphite);
   max-width: 40rem;
 }
 
-/* Game over: the champion stands centre-stage, 2nd and 3rd flank it. */
+/* Game over: the champion stands centre-stage on a stage rule, 2nd and 3rd
+   flank it as plain labels on the same baseline. Placement is by rank, so a
+   tie never lands in the wrong column; ties switch to an even wrapping row. */
 .podium {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
   grid-auto-flow: dense;
   align-items: end;
   gap: var(--space-2);
+  border-bottom: var(--tie-width) solid var(--ink);
 }
 .podium-place {
   display: grid;
@@ -1578,29 +1606,33 @@ legend {
   gap: var(--space-half);
   padding: var(--space-3) var(--space-2);
   text-align: center;
-  background: var(--surface);
-  border: var(--border);
-  border-radius: var(--radius) var(--radius) 0 0;
-  border-bottom: var(--tie-width) solid var(--ink);
-  min-block-size: 8rem;
+  min-block-size: 6.5rem;
   animation: rise var(--motion-normal) var(--ease) both;
 }
-.podium-place:first-child {
+.podium-place[data-rank="1"] {
   grid-column: 2;
   min-block-size: 11rem;
+  background: var(--surface);
+  border: var(--border);
   border-color: var(--accent);
-  border-bottom-color: var(--accent);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
   box-shadow: var(--sheet-shadow);
 }
-.podium-place:first-child h2 {
-  font-size: var(--hud-word);
+.podium-place[data-rank="1"] h2 {
+  font: var(--weight-medium) var(--hud-word) / var(--line-heading) var(--font-display);
 }
-.podium-place:nth-child(2) {
+.podium-place[data-rank="2"] {
   grid-column: 1;
 }
-.podium-place:nth-child(3) {
+.podium-place[data-rank="3"] {
   grid-column: 3;
-  min-block-size: 6.5rem;
+}
+.podium[data-tied] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.podium[data-tied] > .podium-place {
+  grid-column: auto;
 }
 .podium-points {
   font-family: var(--font-mono);
@@ -1609,7 +1641,17 @@ legend {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
   align-items: start;
-  gap: var(--space-4);
+  gap: var(--results-gutter);
+}
+/* Rematch leads full width; the secondary actions share an even grid below. */
+.gameover-actions .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gameover-actions .actions > .primary,
+.gameover-actions .actions:has(> .primary) > :last-child:nth-child(even),
+.gameover-actions .actions:not(:has(> .primary)) > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
 }
 .gameover-stage .gallery-grid {
   grid-template-columns: repeat(auto-fill, minmax(0, 14rem));
@@ -1629,25 +1671,37 @@ legend {
 }
 [data-layout="compact"] .results-stage .stage-hud,
 [data-layout="compact"] .gameover-stage .stage-hud {
+  grid-template-columns: minmax(0, 1fr) auto;
   grid-template-areas:
-    "word clock"
-    "turnout turnout";
+    "word word"
+    "turnout clock";
+  align-items: center;
+}
+/* Phone runners: one centred alignment, pick counts left to the standings. */
+[data-layout="compact"] .result-card:not([data-feature]) .result-score {
+  justify-content: center;
+}
+[data-layout="compact"] .result-card:not([data-feature]) .result-picks {
+  display: none;
+}
+[data-layout="compact"] .result-card:not([data-feature]) .result-details:not(:has(:not(.result-picks))) {
+  display: none;
 }
 [data-layout="compact"] .podium {
   gap: var(--space-1);
 }
 [data-layout="compact"] .podium-place {
   padding: var(--space-2) var(--space-1);
-  min-block-size: 6rem;
+  min-block-size: 5rem;
 }
-[data-layout="compact"] .podium-place:first-child {
+[data-layout="compact"] .podium-place[data-rank="1"] {
   min-block-size: 8rem;
 }
 [data-layout="compact"] .podium-place h2 {
   font-size: var(--text-base);
   overflow-wrap: anywhere;
 }
-[data-layout="compact"] .podium-place:first-child h2 {
+[data-layout="compact"] .podium-place[data-rank="1"] h2 {
   font-size: var(--text-title);
 }
 [data-layout="compact"] .gameover-stage .gallery-grid {

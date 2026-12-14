@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { playerVoteDurationMs, RELAXED_SCALE } from "@doodle/protocol";
 import type { RoomSnapshot } from "@doodle/protocol";
 import type { GalleryItem } from "../components/Gallery";
@@ -21,6 +21,14 @@ export function Judging({ room }: { room: RoomSnapshot }) {
     setOpenedState(id);
     if (id) setSpot(id);
   };
+  useEffect(() => {
+    // Keep the spotlit drawing's thumbnail visible in the (scrollable) filmstrip,
+    // including when the dialog's Previous/Next moves the spotlight.
+    if (!spot) return;
+    document
+      .querySelector(`.filmstrip [data-entry-id="${CSS.escape(spot)}"]`)
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [spot]);
   const [picks, setPicks] = useState<{ first?: string; second?: string }>({});
   const [error, setError] = useState("");
   if (view.phase !== "judging" || !roundId) return null;
@@ -124,11 +132,7 @@ export function Judging({ room }: { room: RoomSnapshot }) {
                 <span className="spotlight-title">{spotlit.label}</span>
                 {spotlit.pick === "first" && <span className="tag pick-tag">★ 1st</span>}
                 {spotlit.pick === "second" && <span className="tag pick-tag">☆ 2nd</span>}
-                <span className="spotlight-hint">
-                  {canVote
-                    ? "Open a drawing to pick your favourite."
-                    : "Browse the drawings while voting closes."}
-                </span>
+                {!players && <span className="spotlight-hint">Browse the drawings while voting closes.</span>}
               </figcaption>
             </figure>
           )}
@@ -144,6 +148,11 @@ export function Judging({ room }: { room: RoomSnapshot }) {
           </div>
           {players && (
             <div className="panel ballot-bar">
+              <p className="spotlight-hint">
+                {canVote
+                  ? "Open a drawing to pick your favourite."
+                  : "Browse the drawings while voting closes."}
+              </p>
               {status === "ineligible" && (
                 <p data-testid={ids.ballotIneligible}>You’re viewing this ballot.</p>
               )}

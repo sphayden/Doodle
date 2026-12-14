@@ -1676,6 +1676,10 @@ legend {
     "word word"
     "turnout clock";
   align-items: center;
+  column-gap: var(--space-2);
+}
+[data-layout="compact"] .hud-next {
+  font-size: var(--text-small);
 }
 /* Phone runners: one centred alignment, pick counts left to the standings. */
 [data-layout="compact"] .result-card:not([data-feature]) .result-score {

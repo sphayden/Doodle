@@ -43,7 +43,10 @@ export function WordVote({ room }: { room: RoomSnapshot }) {
         <header className="stage-hud">
           <div className="hud-word">
             <p className="label">
-              Round {room.roundNumber} of {room.totalRounds}
+              <span className="hud-round">
+                Round {room.roundNumber} of {room.totalRounds} ·{" "}
+              </span>
+              Everyone votes
             </p>
             <h1>Pick a word.</h1>
           </div>

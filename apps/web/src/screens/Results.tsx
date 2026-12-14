@@ -253,7 +253,8 @@ export function Results({ room }: { room: RoomSnapshot }) {
         <header className="stage-hud">
           <div className="hud-word">
             <p className="label">
-              Round {room.roundNumber} · {view.word}
+              <span className="hud-round">Round {room.roundNumber} · </span>
+              {view.word}
             </p>
             <h1>Results</h1>
           </div>

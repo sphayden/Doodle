@@ -76,7 +76,7 @@ export function Judging({ room }: { room: RoomSnapshot }) {
           <header className="stage-hud">
             <div className="hud-word">
               <p className="label">
-                <span className="voting-round">
+                <span className="voting-round hud-round">
                   Round {room.roundNumber} of {room.totalRounds} ·{" "}
                 </span>
                 {players ? "Player vote" : "AI judge"}

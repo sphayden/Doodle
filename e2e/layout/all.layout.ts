@@ -196,8 +196,14 @@ test("all screens", async ({ browser }, info) => {
     }
     await expect(byId(a.page, ids.results)).toBeVisible({ timeout: 90_000 });
     await shot(a.page, "21-results", 1500);
+    console.log(
+      "hud " + "results" + " " + JSON.stringify(await a.page.locator(".stage-hud").first().boundingBox()),
+    );
     await expect(byId(a.page, ids.gameOver)).toBeVisible({ timeout: 90_000 });
     await shot(a.page, "22-game-over", 1500);
+    console.log(
+      "hud " + "game-over" + " " + JSON.stringify(await a.page.locator(".stage-hud").first().boundingBox()),
+    );
     await shot(c.page, "25-game-over-guest", 300);
     await safe("gallery-dialog", async () => {
       await byId(a.page, ids.gallery).first().click();

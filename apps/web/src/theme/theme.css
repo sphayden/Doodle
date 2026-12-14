@@ -2414,3 +2414,70 @@ legend {
     padding: var(--space-1) var(--space-2);
   }
 }
+
+/* ── layout-final: short-landscape folds found in final verification (Doodle) ── */
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Voting: the clock shares the word's row and the ballot sits tighter, so Cast ballot is on screen. */
+  [data-layout="wide"] .voting-stage .voting-brief {
+    gap: var(--space-2);
+  }
+  [data-layout="wide"] .voting-stage .stage-hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "word clock"
+      "bar bar"
+      "turnout turnout";
+    column-gap: var(--space-3);
+    align-items: end;
+  }
+  [data-layout="wide"] .voting-stage .round-clock {
+    align-self: end;
+  }
+  [data-layout="wide"] .voting-stage .hud-turnout {
+    padding-block: var(--space-1) 0;
+    gap: var(--space-1);
+  }
+  [data-layout="wide"] .voting-stage .ballot-bar {
+    padding: var(--space-2);
+  }
+
+  /* Game over: the host's Rematch sits in a compact row right under the heading. */
+  .gameover-stage .stage-frame {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
+    column-gap: var(--results-gutter);
+    align-items: start;
+  }
+  .gameover-stage .stage-frame > .stage-hud,
+  .gameover-stage .stage-frame > section,
+  .gameover-stage .gameover-actions {
+    grid-column: 1 / -1;
+  }
+  .gameover-stage .stage-frame > .stage-hud {
+    order: 0;
+  }
+  .gameover-stage .gameover-actions {
+    order: 1;
+    padding: var(--space-1) var(--space-2);
+  }
+  .gameover-stage .final-score-grid {
+    display: contents;
+  }
+  .gameover-stage .final-score-grid > * {
+    order: 2;
+  }
+  .gameover-stage .stage-frame > section {
+    order: 3;
+  }
+  .gameover-stage .final-score-grid > .champion-board,
+  .gameover-stage .final-score-grid > .status-panel {
+    grid-column: 1;
+  }
+  .gameover-stage .final-score-grid > :last-child {
+    grid-column: 2;
+  }
+
+  /* Voting: drop the how-to line so the whole ballot, Cast ballot included, is on screen. */
+  [data-layout="wide"] .voting-stage .voting-instructions {
+    display: none;
+  }
+}

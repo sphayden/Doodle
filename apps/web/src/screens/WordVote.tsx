@@ -38,47 +38,58 @@ export function WordVote({ room }: { room: RoomSnapshot }) {
     setPending(false);
   }
   return (
-    <section className="round-screen stack" data-testid={ids.wordVote}>
-      <header className="round-heading">
-        <h1>Pick a word.</h1>
-        <RoundClock
-          time={time}
-          end={deadlineAt}
-          duration={TIMERS.wordVoteMs * (room.settings.relaxedTimers ? RELAXED_SCALE : 1)}
-        />
-      </header>
-      <p>{room.you.inRound ? "Choose what everyone will draw." : "The players are choosing what to draw."}</p>
-      <div className="word-cards">
-        {view.options.map((word, index) => (
-          <button
-            key={index}
-            type="button"
-            className="word-card"
-            data-testid={ids.word}
-            aria-pressed={room.you.optionIndex === index}
-            disabled={!room.you.inRound || pending || connection !== "online" || time >= deadlineAt}
-            onClick={() => void vote(index, roundId)}
-          >
-            {word}
-            {room.you.optionIndex === index && (
-              <span className="word-stamp label" data-testid={ids.wordVoted}>
-                Your pick
-              </span>
-            )}
-          </button>
-        ))}
+    <section className="round-screen stage word-stage" data-testid={ids.wordVote}>
+      <div className="stage-frame">
+        <header className="stage-hud">
+          <div className="hud-word">
+            <p className="label">
+              Round {room.roundNumber} of {room.totalRounds}
+            </p>
+            <h1>Pick a word.</h1>
+          </div>
+          <div className="hud-turnout">
+            <Turnout dots={view.votedDots} eligible={view.eligibleCount} />
+          </div>
+          <RoundClock
+            time={time}
+            end={deadlineAt}
+            duration={TIMERS.wordVoteMs * (room.settings.relaxedTimers ? RELAXED_SCALE : 1)}
+          />
+        </header>
+        <p className="word-hint">
+          {room.you.inRound ? "Choose what everyone will draw." : "The players are choosing what to draw."}
+        </p>
+        <div className="word-cards">
+          {view.options.map((word, index) => (
+            <button
+              key={index}
+              type="button"
+              className="word-card"
+              data-testid={ids.word}
+              aria-pressed={room.you.optionIndex === index}
+              disabled={!room.you.inRound || pending || connection !== "online" || time >= deadlineAt}
+              onClick={() => void vote(index, roundId)}
+            >
+              {word}
+              {room.you.optionIndex === index && (
+                <span className="word-stamp label" data-testid={ids.wordVoted}>
+                  Your pick
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+        {pending && (
+          <p role="status" data-testid={ids.wordPending}>
+            Sending vote…
+          </p>
+        )}
+        {error && (
+          <p role="alert" className="error" data-testid={ids.error}>
+            {error}
+          </p>
+        )}
       </div>
-      <Turnout dots={view.votedDots} eligible={view.eligibleCount} />
-      {pending && (
-        <p role="status" data-testid={ids.wordPending}>
-          Sending vote…
-        </p>
-      )}
-      {error && (
-        <p role="alert" className="error" data-testid={ids.error}>
-          {error}
-        </p>
-      )}
     </section>
   );
 }
@@ -90,7 +101,7 @@ export function WordReveal({ result, remaining }: { result: WordResult; remainin
   const landed = remaining < TIMERS.revealMs + 300;
   const circled = tie && motion && !landed ? result.tied[step % result.tied.length] : result.chosen;
   return (
-    <section className="round-screen stack reveal-screen" data-testid={ids.reveal}>
+    <section className="round-screen stage reveal-screen" data-testid={ids.reveal}>
       <div className="panel reveal-panel stack" data-testid={tie ? ids.tie : undefined}>
         <p className="label">
           {tie ? "Tiebreak" : result.random && !result.tied.length ? "Random word" : "Draw this"}

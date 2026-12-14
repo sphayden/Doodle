@@ -1711,3 +1711,170 @@ legend {
 [data-layout="compact"] .gameover-stage .gallery-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+
+/* ── layout-final: the rest of the app in the Stage grid (Doodle) ─────────────
+   Home/join, exit states, lobby, word vote, reveal, submitted/watching, dialogs
+   and toasts share the stage's width (--stage-max), gutters (--stage-pad-inline)
+   and the HUD's label · title · rule rhythm. */
+.shell > main {
+  display: grid;
+  align-content: start;
+}
+
+/* Home / create / join: intro on the left, the form on the right, one shared top edge. */
+.entry {
+  width: min(100%, calc(var(--stage-max) + 2 * var(--stage-pad-inline)));
+  margin: 0 auto;
+  padding: var(--space-8) var(--stage-pad-inline);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  column-gap: var(--space-8);
+  align-items: start;
+}
+.entry-intro {
+  padding-top: var(--space-2);
+  align-content: start;
+}
+.entry-intro h1 {
+  font-size: clamp(3rem, 6vw, 5rem);
+}
+.entry-intro .room-code {
+  font-size: clamp(3.5rem, 8vw, 6rem);
+}
+.entry-panel {
+  grid-column: 2;
+}
+.entry > .rejoin {
+  grid-column: 2;
+  justify-self: start;
+}
+
+/* Exit states ("Play here?", kicked, room closed…): one centred panel on the stage. */
+.exit {
+  width: min(calc(100% - 2 * var(--stage-pad-inline)), 32rem);
+  margin: var(--space-8) auto;
+}
+
+/* Lobby: room code + roster left, settings and start right; both columns share the top edge. */
+.lobby {
+  width: min(100%, calc(var(--stage-max) + 2 * var(--stage-pad-inline)));
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  column-gap: var(--space-6);
+  padding: var(--space-4) var(--stage-pad-inline);
+}
+.lobby-main {
+  display: grid;
+  align-content: start;
+}
+.lobby-side {
+  padding-top: var(--space-half);
+}
+.lobby .roster-title {
+  padding-top: var(--space-2);
+  border-top: var(--border);
+}
+
+/* Word vote: the stage HUD (round · title · turnout · clock, progress rule), then the cards. */
+.word-stage .stage-frame {
+  gap: var(--space-3);
+}
+.word-stage .word-hint {
+  color: var(--graphite);
+}
+.word-stage .word-card {
+  transform: none;
+  border-radius: var(--radius);
+}
+.word-stage .word-cards {
+  gap: var(--space-3);
+}
+
+/* Reveal: the chosen word centred on the stage. */
+.reveal-screen {
+  justify-items: center;
+}
+.reveal-screen .reveal-panel {
+  width: min(100%, var(--stage-max));
+}
+
+/* Submitted / watching: your submitted drawing (or the watcher note) in a left rail,
+   the live grid on the right; both start on the same top edge under the HUD. */
+.watch-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.watch-layout > .live-grid,
+.watch-layout > [data-testid="live-empty"] {
+  grid-column: 2;
+}
+.watch-layout > :not(.submitted-preview, .actions, .live-grid, [data-testid="live-empty"]) {
+  grid-column: 1 / -1;
+}
+.watch-layout .submitted-preview {
+  width: 100%;
+  grid-column: 1;
+}
+.watch-layout > .actions {
+  grid-column: 1;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+/* Toasts and the connection banner: centred pills in the paper language. */
+.toast,
+.connection-banner {
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--sheet-shadow);
+  padding: var(--space-1) var(--space-2);
+}
+.toast {
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+}
+
+[data-layout="compact"] .entry {
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-4) var(--stage-pad-inline);
+  gap: var(--space-3);
+}
+[data-layout="compact"] .entry-panel,
+[data-layout="compact"] .entry > .rejoin {
+  grid-column: 1;
+}
+[data-layout="compact"] .lobby {
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-3) var(--stage-pad-inline);
+  row-gap: var(--space-3);
+}
+[data-layout="compact"] .watch-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+[data-layout="compact"] .watch-layout > .live-grid,
+[data-layout="compact"] .watch-layout > [data-testid="live-empty"],
+[data-layout="compact"] .watch-layout .submitted-preview,
+[data-layout="compact"] .watch-layout > .actions {
+  grid-column: 1;
+}
+[data-layout="compact"] .watch-layout .submitted-preview {
+  width: min(100%, 12rem);
+}
+[data-layout="compact"] .word-stage .stage-hud {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-areas:
+    "word clock"
+    "turnout turnout"
+    "bar bar";
+}
+[data-layout="compact"] .word-stage .hud-turnout {
+  justify-items: start;
+}

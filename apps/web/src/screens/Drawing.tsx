@@ -316,7 +316,7 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
           <Editor key={roundId} roundId={roundId} cutoff={end} />
         ) : (
           room.you.canSeeLive && (
-            <>
+            <div className="watch-layout" data-preview={screen === "submitted" || undefined}>
               {screen === "submitted" ? (
                 <div className="submitted-preview panel">
                   <Surface
@@ -349,7 +349,7 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
                 </p>
               )}
               <LiveGrid room={room} time={time} />
-            </>
+            </div>
           )
         )}
       </div>

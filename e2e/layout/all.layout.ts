@@ -19,7 +19,7 @@ import {
  * All-screens screenshot harness for layout-final (not part of the e2e suite).
  *   LAYOUT_SHOTS_DIR=/workspace/doodle-rebuild-shots/final PW_SYSTEM_CHROME=1 \
  *     pnpm exec playwright test -c playwright.layout.config.ts all
- * Writes <dir>/<project>/all-NN-name.png. Landscape captures the pre-game and drawing states only.
+ * Writes <dir>/<project>/all-NN-name.png.
  */
 const dir = process.env.LAYOUT_SHOTS_DIR;
 test.skip(!dir, "set LAYOUT_SHOTS_DIR to capture layout screenshots");
@@ -266,5 +266,57 @@ test("AI judging and unscored results", async ({ browser }, info) => {
     } finally {
       await closeAll(...players.map((p) => p.context));
     }
+  }
+});
+
+test("scored results with two tied winners", async ({ browser }, info) => {
+  const out = join(dir!, info.project.name);
+  mkdirSync(out, { recursive: true });
+  const { viewport, hasTouch, isMobile } = info.project.use;
+  const names = ["Mira", "Jonah", "Priya", "Theo"];
+  const players = await Promise.all(names.map(() => newPlayer(browser, { viewport, hasTouch, isMobile })));
+  const host = players[0]!.page;
+  try {
+    const code = await createRoom(host, names[0]!);
+    for (const [i, player] of players.entries()) {
+      if (i) await joinRoom(player.page, code, names[i]!);
+    }
+    await chooseSettings(host, { [ids.rounds]: 1, [ids.judgeMode]: "players" });
+    await startGame(host);
+    for (const { page } of players) await voteFirstWord(page);
+    for (const [i, { page }] of players.entries()) await drawStroke(page, i);
+
+    // Submission time breaks equal scores. Let all four drawings share the server cutoff.
+    await expect(byId(host, ids.playerJudging)).toBeVisible({ timeout: 120_000 });
+    const entries = await Promise.all(
+      players.map(({ page }) => page.locator('[data-pick="own"]').getAttribute("data-entry-id")),
+    );
+    // Mira and Jonah each get two firsts. Priya and Theo each get two seconds.
+    const ballots = [
+      [1, 2],
+      [0, 3],
+      [0, 3],
+      [1, 2],
+    ] as const;
+    for (const [i, [first, second]] of ballots.entries()) {
+      const { page } = players[i]!;
+      await page.locator(`[data-entry-id="${entries[first]}"]`).click();
+      await byId(page, ids.first).click();
+      await page.locator(`[data-entry-id="${entries[second]}"]`).click();
+      await byId(page, ids.second).click();
+      await byId(page, ids.ballot).click();
+    }
+    await expect(host.locator('.result-coleads [data-rank="1"]:visible')).toHaveCount(2);
+    await host.screenshot({ path: join(out, "all-28-results-tie.png"), animations: "disabled" });
+    // On short screens the second winner can be below the fold.
+    if (await host.evaluate(() => document.documentElement.scrollHeight > innerHeight)) {
+      await host.screenshot({
+        path: join(out, "all-28-results-tie-full.png"),
+        animations: "disabled",
+        fullPage: true,
+      });
+    }
+  } finally {
+    await closeAll(...players.map(({ context }) => context));
   }
 });

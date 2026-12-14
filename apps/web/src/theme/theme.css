@@ -468,7 +468,6 @@ legend {
   --tool-width: 17rem;
   --drawing-width: 46rem;
   --drawing-chrome-height: 18rem;
-  --results-chrome-height: 29rem;
   --min-art-height: 10rem;
   --live-columns: 4;
   --dot-size: 0.625rem;
@@ -577,18 +576,6 @@ legend {
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-2);
 }
-.drawing-editor {
-  display: grid;
-  grid-template-columns:
-    minmax(
-      0,
-      min(var(--drawing-width), max(var(--min-art-height), 100dvh - var(--drawing-chrome-height)) * 4 / 3)
-    )
-    minmax(0, var(--tool-width));
-  gap: var(--space-3);
-  align-items: start;
-}
-.drawing-board,
 .drawing-frozen {
   overflow: hidden;
 }
@@ -600,11 +587,6 @@ legend {
   width: 100%;
   height: auto;
   background: var(--canvas-surface);
-}
-.drawing-board .canvas-surface {
-  touch-action: none;
-  overscroll-behavior: contain;
-  cursor: crosshair;
 }
 .swatches {
   display: flex;
@@ -645,14 +627,6 @@ legend {
 }
 .swatch[data-color="slate"] {
   --swatch: var(--swatch-slate);
-}
-.blind-note,
-.round-notice {
-  padding: var(--space-2);
-}
-.blind-note {
-  border-style: dashed;
-  color: var(--muted);
 }
 .live-grid {
   display: grid;
@@ -695,13 +669,6 @@ legend {
 [data-layout="compact"] .round-screen {
   padding: var(--space-2);
 }
-[data-layout="compact"] .drawing-editor {
-  grid-template-columns: minmax(0, 1fr);
-  gap: var(--space-1);
-}
-[data-layout="compact"] .drawing-tools {
-  gap: var(--space-1);
-}
 [data-layout="compact"] .word-cards {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
@@ -723,35 +690,15 @@ legend {
   font-size: var(--round-title);
   overflow-wrap: anywhere;
 }
-.gallery-grid,
-.podium,
-.result-grid {
+.gallery-grid {
   display: grid;
   grid-template-columns: repeat(var(--gallery-columns), minmax(0, 1fr));
   gap: var(--space-2);
 }
-.result-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  align-items: start;
-}
-.result-grid > [data-rank="1"]:first-child {
-  grid-column: span 2;
-}
-[data-layout="wide"] .result-grid > [data-rank="1"]:first-child {
-  width: min(100%, max(var(--min-art-height), 100dvh - var(--results-chrome-height)) * 4 / 3);
-}
-.podium {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--qr-size)), 1fr));
-}
-.podium article,
 .status-panel,
 .score-table,
 .ballot-bar {
   padding: var(--space-2);
-}
-.podium [data-rank="1"],
-.result-card[data-rank="1"] {
-  border-color: var(--accent);
 }
 .gallery-tile {
   display: grid;
@@ -857,9 +804,6 @@ legend {
   bottom: 0;
   padding-bottom: max(var(--space-1), env(safe-area-inset-bottom));
 }
-[data-layout="compact"] .result-grid {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 [data-layout="compact"] .score-table {
   padding: var(--space-1);
 }
@@ -890,14 +834,6 @@ legend {
 .rank-change {
   color: var(--accent);
 }
-@media (orientation: landscape) and (max-height: 540px) {
-  .drawing-editor,
-  [data-layout="compact"] .drawing-editor {
-    grid-template-columns:
-      minmax(0, min(var(--drawing-width), var(--landscape-board-width)))
-      minmax(0, 1fr);
-  }
-}
 
 .connection-overlay {
   position: fixed;
@@ -926,71 +862,6 @@ legend {
 .canvas-surface {
   aspect-ratio: var(--canvas-ratio);
 }
-.shell:has([data-editing="true"]) {
-  display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
-  block-size: 100dvh;
-  overflow: clip;
-}
-[data-editing="true"],
-[data-editing="true"] > .stack {
-  block-size: 100%;
-  min-block-size: 0;
-}
-[data-editing="true"] > .stack {
-  grid-template-rows: auto auto minmax(0, 1fr);
-}
-[data-editing="true"] .drawing-editor {
-  align-items: stretch;
-}
-[data-editing="true"] .drawing-board {
-  display: grid;
-  place-items: center;
-  container-type: size;
-}
-[data-editing="true"] .canvas-surface {
-  inline-size: min(100cqw, 100cqh * var(--canvas-ratio));
-}
-[data-editing="true"] .drawing-tools {
-  align-content: start;
-  overflow-y: auto;
-}
-[data-layout="compact"] .topbar-round {
-  display: none;
-}
-[data-layout="compact"] [data-editing="true"] .drawing-editor {
-  grid-template-rows: minmax(0, 1fr) auto;
-}
-[data-layout="compact"] [data-editing="true"] > .stack,
-[data-layout="compact"] [data-editing="true"] .drawing-tools {
-  gap: var(--space-half);
-}
-[data-editing="true"] .blind-note {
-  padding: var(--space-half) var(--space-1);
-}
-
-@media (orientation: landscape) and (max-height: 540px) {
-  .shell:has([data-editing="true"]) .topbar {
-    min-block-size: var(--tap);
-    padding: var(--space-half) var(--space-2);
-  }
-  [data-editing="true"].round-screen {
-    padding: var(--space-half) var(--space-2);
-  }
-  [data-editing="true"] > .stack {
-    gap: var(--space-half);
-  }
-  [data-editing="true"] .round-heading h1 {
-    font-size: var(--text-title);
-  }
-  [data-layout="compact"] [data-editing="true"] .drawing-editor {
-    grid-template-rows: minmax(0, 1fr);
-  }
-  [data-editing="true"] .drawing-tools {
-    gap: var(--space-half);
-  }
-}
-
 .score-table h2 {
   margin-block-end: var(--space-1);
 }
@@ -1026,32 +897,1587 @@ legend {
   display: none;
 }
 
-[data-editing="true"] {
-  --drawing-tool-columns: minmax(0, 1fr);
-  --drawing-tool-padding: var(--space-2);
-  --drawing-tool-text: var(--text-base);
+/* ── Direction A · Stage ─────────────────────────────────────────────
+   The drawing is the hero on a centred, symmetric stage. A slim HUD (word ·
+   turnout · clock, progress rule) sits on the stage's top edge; tools live in a
+   pill dock attached to the canvas. Every row shares the stage's two edges. */
+:root {
+  --radius-pill: 999px;
+  --stage-pad-block: var(--space-3);
+  --stage-pad-inline: var(--space-8);
+  --stage-gap: var(--space-2);
+  --stage-max: 64rem;
+  --hud-height: 4.75rem;
+  --hud-word: clamp(1.75rem, 4.2vh, 2.75rem);
+  --dock-pad: var(--space-1);
+  --dock-rows: 1;
+  --dock-height: calc(
+    var(--dock-rows) * var(--tap) + (var(--dock-rows) - 1) * var(--space-half) + 2 * var(--dock-pad)
+  );
+  --icon-size: 1.25rem;
+  --bar-height: 3px;
+  --rise: 0.5rem;
 }
-[data-layout="compact"] [data-editing="true"] {
-  --drawing-tool-columns: auto minmax(0, 1fr);
-  --drawing-tool-padding: var(--space-half);
-  --drawing-tool-text: var(--text-small);
+[data-layout="compact"] {
+  --stage-pad-block: var(--space-2);
+  --stage-pad-inline: var(--space-2);
+  --stage-gap: var(--space-1);
+  --hud-height: 5.5rem;
+  --hud-word: 2rem;
+  --dock-pad: var(--space-half);
+  --dock-rows: 3;
 }
-@media (orientation: landscape) and (max-height: 540px) {
-  [data-editing="true"] {
-    --drawing-tool-columns: auto minmax(0, 1fr);
-    --drawing-tool-padding: var(--space-half);
-    --drawing-tool-text: var(--text-small);
+[data-layout="compact"] .topbar-round {
+  display: none;
+}
+
+.stage {
+  padding: var(--stage-pad-block) var(--stage-pad-inline);
+}
+.stage-frame {
+  display: grid;
+  gap: var(--stage-gap);
+  align-content: start;
+  width: min(100%, var(--stage-max));
+  margin-inline: auto;
+}
+
+/* HUD: word left, turnout centred, clock right, progress rule across the stage.
+   The prompt wraps (never truncates); long prompts drop one type step. */
+.stage-hud {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) minmax(0, 1fr) max-content;
+  grid-template-areas:
+    "word turnout clock"
+    "bar bar bar";
+  align-items: end;
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
+}
+.hud-word {
+  grid-area: word;
+  min-width: 0;
+}
+.hud-word h1 {
+  font-size: var(--hud-word);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.hud-word h1[data-long] {
+  font-size: var(--text-title);
+}
+.hud-turnout {
+  grid-area: turnout;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-half);
+  padding-bottom: var(--space-half);
+}
+.hud-turnout .blind-note {
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+.stage-hud .round-clock {
+  display: contents;
+}
+.stage-hud .round-clock time {
+  grid-area: clock;
+  justify-self: end;
+  font-size: var(--hud-word);
+  font-variant-numeric: tabular-nums;
+}
+.stage-hud .round-clock progress {
+  grid-area: bar;
+  width: 100%;
+  height: var(--bar-height);
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--rule);
+  overflow: hidden;
+}
+.stage-hud progress::-webkit-progress-bar {
+  background: var(--rule);
+}
+.stage-hud progress::-webkit-progress-value {
+  background: var(--accent);
+  transition: width var(--motion-normal) linear;
+}
+.stage-hud progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+/* Editing: the stage fills the viewport under the top bar and never scrolls. */
+.shell:has([data-editing="true"]) {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  block-size: 100dvh;
+  overflow: clip;
+}
+.shell:has([data-editing="true"]) > main {
+  min-block-size: 0;
+}
+[data-editing="true"].stage {
+  block-size: 100%;
+  container-type: size;
+}
+[data-editing="true"] .stage-frame {
+  /* Width is the largest 4:3 box for the nominal HUD; a taller (wrapped) HUD
+     takes its row from the board, and the canvas re-fits inside it. */
+  --board-height: calc(100cqh - var(--hud-height) - var(--dock-height) - 2 * var(--stage-gap));
+  width: min(100cqw, var(--board-height) * 4 / 3);
+  block-size: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+.drawing-editor {
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "board"
+    "dock";
+  gap: var(--stage-gap);
+  min-block-size: 0;
+}
+.drawing-board {
+  grid-area: board;
+  display: grid;
+  place-items: center;
+  container-type: size;
+  min-block-size: 0;
+}
+.drawing-board .canvas-surface {
+  inline-size: min(100cqw, 100cqh * var(--canvas-ratio));
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--sheet-shadow);
+  touch-action: none;
+  overscroll-behavior: contain;
+  cursor: crosshair;
+}
+
+/* Dock: a floating pill attached to the canvas's bottom edge. Visual order is
+   DOM order everywhere: tools · sizes · colours · undo/clear · Submit. */
+.dock {
+  grid-area: dock;
+  justify-self: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-half) var(--space-1);
+  max-inline-size: 100%;
+  padding: var(--dock-pad);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: calc(var(--tap) / 2 + var(--dock-pad));
+  box-shadow: var(--sheet-shadow);
+  animation: rise var(--motion-normal) var(--ease) both;
+}
+.dock-group {
+  display: flex;
+  align-items: center;
+}
+.dock-group + .dock-group {
+  padding-inline-start: var(--space-1);
+  border-inline-start: var(--border);
+}
+.dock button {
+  min-height: var(--tap);
+  border-color: transparent;
+  border-radius: var(--radius-pill);
+}
+.dock-icon {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  padding: 0;
+  background: transparent;
+}
+.dock-icon[aria-pressed="true"],
+.dock-icon[aria-pressed="true"]:hover:enabled {
+  background: var(--ink);
+  color: var(--on-accent);
+}
+.icon {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.dock-size::before {
+  content: "";
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  background: currentColor;
+}
+.dock-size[data-size="0"] {
+  --dot: 0.25rem;
+}
+.dock-size[data-size="1"] {
+  --dot: 0.5rem;
+}
+.dock-size[data-size="2"] {
+  --dot: 0.875rem;
+}
+.dock .swatch {
+  border-radius: 50%;
+  background: transparent;
+}
+.dock .swatch::before {
+  width: var(--icon-size);
+  height: var(--icon-size);
+  transition: transform var(--motion-fast) var(--ease);
+}
+.dock .swatch[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 var(--tie-width) var(--ink);
+}
+.dock .swatch[aria-pressed="true"]::before {
+  transform: scale(1.15);
+}
+.dock .dock-submit {
+  padding-inline: var(--space-3);
+  border-color: var(--accent);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rise));
   }
 }
-[data-editing="true"] .drawing-tools {
-  grid-template-columns: var(--drawing-tool-columns);
+
+/* Phone portrait: canvas centred in the middle band, the dock pinned to the
+   thumb zone in three rows — tools · sizes / colours / undo · clear · Submit. */
+[data-layout="compact"] .stage-hud {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "word clock"
+    "bar bar"
+    "turnout turnout";
+  align-items: end;
 }
-[data-editing="true"] .drawing-tools .segments button,
-[data-editing="true"] .drawing-tools > .primary {
-  padding-inline: var(--drawing-tool-padding);
-  font-size: var(--drawing-tool-text);
+[data-layout="compact"] .hud-turnout {
+  justify-items: start;
+  padding: 0;
 }
-[data-editing="true"] .drawing-tools .swatches,
-[data-editing="true"] .blind-note {
+[data-layout="compact"] .hud-turnout .blind-note {
+  font-size: var(--text-label);
+}
+[data-layout="compact"] .turnout[data-many] .dots,
+[data-editing="true"] .turnout[data-many] .dots {
+  display: none;
+}
+[data-layout="compact"] .dock {
+  justify-self: stretch;
+  column-gap: var(--space-half);
+}
+[data-layout="compact"] [data-editing="true"] .stage-frame {
+  width: 100%;
+}
+[data-layout="compact"] .dock-group + .dock-group {
+  padding-inline-start: var(--space-half);
+}
+[data-layout="compact"] .dock .swatches,
+[data-layout="compact"] .dock .dock-history {
+  padding-inline-start: 0;
+  border-inline-start: 0;
+}
+[data-layout="compact"] .dock .dock-submit {
+  flex: 1;
+  padding-inline: var(--space-1);
+}
+
+/* Phone landscape: HUD column · canvas · dock along the canvas's right edge.
+   The dock is a 6-track grid so each group starts its own row: tools (2 wide),
+   sizes (3), colours (3 + 3), undo · clear (2 wide), Submit (full). */
+@media (orientation: landscape) and (max-height: 540px) {
+  :root,
+  [data-layout="compact"] {
+    --stage-pad-block: var(--space-1);
+    --stage-pad-inline: var(--space-2);
+    --stage-gap: var(--space-2);
+    --hud-word: var(--text-title);
+  }
+  .shell:has([data-editing="true"]) .topbar {
+    min-block-size: var(--tap);
+    padding: var(--space-half) var(--space-2);
+  }
+  [data-editing="true"] .stage-frame {
+    --board-height: 100cqh;
+    width: 100%;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) min(100cqh * 4 / 3, 60cqw) minmax(0, 1fr);
+    column-gap: var(--stage-gap);
+  }
+  [data-editing="true"] .stage-hud {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "word"
+      "clock"
+      "bar"
+      "turnout";
+    align-content: center;
+    align-items: start;
+    row-gap: var(--space-1);
+  }
+  [data-editing="true"] .stage-hud .round-clock time {
+    justify-self: start;
+  }
+  [data-editing="true"] .hud-turnout {
+    justify-items: start;
+  }
+  [data-editing="true"] .drawing-editor {
+    grid-column: 2 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: "board dock";
+  }
+  [data-editing="true"] .dock {
+    align-self: center;
+    display: grid;
+    grid-template-columns: repeat(6, calc((3 * var(--tap) - 3 * var(--space-half)) / 6));
+    gap: var(--space-half);
+  }
+  [data-editing="true"] .dock-group {
+    display: contents;
+  }
+  [data-editing="true"] .dock-group + .dock-group {
+    padding: 0;
+    border: 0;
+  }
+  [data-editing="true"] .dock button {
+    width: auto;
+    grid-column: span 2;
+  }
+  [data-editing="true"] .dock-tools button,
+  [data-editing="true"] .dock-history button {
+    grid-column: span 3;
+  }
+  [data-editing="true"] .dock .dock-submit {
+    grid-column: 1 / -1;
+    padding-inline: var(--space-1);
+  }
+}
+
+/* Voting spotlight: one large drawing dead centre, the filmstrip wing on its
+   left and the ballot wing on its right. Both wings share the art's top and
+   bottom edges (row 1 of a two-row grid; the caption is row 2 via subgrid). */
+.spotlight {
+  --spot-height: calc(100dvh - var(--header-height) - 2 * var(--stage-pad-block) - 11rem);
+  --wing: 9rem;
+  --ballot-wing: 13rem;
+}
+.spotlight-body {
+  display: grid;
+  /* Equal outer tracks keep the spotlight dead centre. */
+  grid-template-columns:
+    minmax(var(--ballot-wing), 1fr)
+    minmax(0, calc(max(var(--min-art-height), var(--spot-height)) * 4 / 3))
+    minmax(var(--ballot-wing), 1fr);
+  grid-template-rows: auto auto;
+  grid-template-areas:
+    "strip spot ballot"
+    ". spot .";
+  column-gap: var(--space-4);
+}
+.spotlight .stage-frame {
+  width: min(100%, var(--stage-max) + 2 * var(--space-8));
+}
+.spotlight-stage {
+  grid-area: spot;
+  display: grid;
+  grid-template-rows: subgrid;
+  margin: 0;
+  row-gap: var(--space-1);
+  animation: rise var(--motion-normal) var(--ease) both;
+}
+.spotlight-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  box-shadow: var(--sheet-shadow);
+  background: var(--canvas-surface);
+}
+.spotlight-open:hover:enabled {
+  background: var(--canvas-surface);
+}
+.spotlight-stage figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+.spotlight-title {
+  font: var(--weight-medium) var(--text-title) / var(--line-heading) var(--font-display);
+}
+.spotlight-hint {
+  color: var(--muted);
+  font-size: var(--text-small);
+}
+.pick-tag {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+/* The filmstrip takes no intrinsic height: it fills the art's row and scrolls. */
+.filmstrip {
+  grid-area: strip;
+  grid-template-columns: minmax(0, var(--wing));
+  justify-content: end;
+  align-content: start;
+  contain: size;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  /* Padding leaves room for the current tile's ring; the negative margin puts
+     the first tile's top on the art's top edge. */
+  margin-block: calc(-1 * var(--space-half));
+  padding: var(--space-half);
+  padding-inline-end: var(--space-1);
+}
+.stage .gallery-tile {
+  border-radius: var(--radius);
+  transition:
+    transform var(--motion-fast) var(--ease),
+    border-color var(--motion-fast) var(--ease);
+}
+.stage .gallery-caption {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-half);
+  font-size: var(--text-small);
+}
+.filmstrip .gallery-tile[aria-current="true"] {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+  transform: translateX(var(--space-half));
+}
+/* Ballot wing: as tall as the art; hint on top, slots + Cast ballot on the art's bottom edge. */
+.spotlight .ballot-bar {
+  grid-area: ballot;
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: stretch;
+  width: min(100%, var(--ballot-wing));
+  gap: var(--space-2);
+  box-shadow: var(--sheet-shadow);
+}
+.spotlight .ballot-bar > .spotlight-hint {
+  margin-block-end: auto;
+}
+.ballot-slots {
+  display: grid;
+  gap: var(--space-1);
+}
+.spotlight .ballot-bar .primary {
+  white-space: nowrap;
+  padding-inline: var(--space-1);
+}
+.ballot-slot {
+  padding-block: var(--space-1);
+  border-bottom: var(--border);
+  font-size: var(--text-small);
+  color: var(--muted);
+}
+.ballot-slot b {
+  font: var(--weight-strong) var(--text-label) / var(--line-body) var(--font-mono);
+  color: var(--ink);
+  margin-inline-end: var(--space-half);
+}
+.ballot-slot[data-filled="true"] {
+  color: var(--ink);
+}
+/* Phone: spotlight, a horizontally scrolling filmstrip (four per view), then
+   the ballot as a rail pinned to the bottom edge so it is always reachable. */
+[data-layout="compact"] .spotlight-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: none;
+  grid-template-areas:
+    "spot"
+    "strip"
+    "ballot";
+  row-gap: var(--space-2);
+}
+[data-layout="compact"] .spotlight-stage {
+  grid-template-rows: none;
+}
+[data-layout="compact"] .filmstrip {
+  contain: none;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 3 * var(--space-2)) / 4);
+  overflow-x: auto;
+  overflow-y: visible;
+  margin-block: 0;
+  padding: var(--space-1) 0 var(--space-half);
+}
+[data-layout="compact"] .filmstrip .gallery-tile[aria-current="true"] {
+  transform: translateY(calc(-1 * var(--space-half)));
+}
+[data-layout="compact"] .filmstrip .gallery-caption {
+  font-size: var(--text-label);
+}
+[data-layout="compact"] .spotlight .ballot-bar {
+  position: sticky;
+  inset-block-end: var(--stage-pad-block);
+  justify-self: stretch;
+  width: auto;
+  padding: var(--space-1) var(--space-2);
+  gap: var(--space-1);
+}
+[data-layout="compact"] .spotlight .ballot-bar > .spotlight-hint {
+  display: none;
+}
+[data-layout="compact"] .ballot-slots {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--space-2);
+}
+
+/* Spotlight dialog: big drawing beside its controls — picks first, then
+   Previous/Next, then moderation, each group behind a rule. */
+.stage .dialog:has(.gallery-view) {
+  width: min(64rem, calc(100% - 2 * var(--space-2)));
+}
+.stage .gallery-view {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 15rem);
+  align-items: start;
+}
+.stage .gallery-view > :first-child {
+  grid-row: 1 / span 4;
+  width: min(100%, (100dvh - 14rem) * 4 / 3);
+  margin: 0;
+  border: var(--border);
+  border-radius: var(--radius);
+}
+.stage .gallery-view > .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.stage .gallery-view > .actions:has(.primary) > * {
   grid-column: 1 / -1;
+}
+.stage .gallery-view > .actions + .actions {
+  padding-top: var(--space-2);
+  border-top: var(--border);
+}
+[data-layout="compact"] .stage .gallery-view {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-layout="compact"] .stage .gallery-view > :first-child {
+  grid-row: auto;
+  width: 100%;
+}
+
+/* Results: the stage is exactly winner + gutter + standings rail wide and
+   centred, so the heading, winner and runners share the left edge and the
+   mode/countdown head the standings column on the right edge. */
+.results-stage,
+.gameover-stage {
+  --results-rail: 22rem;
+  --results-gutter: var(--space-4);
+  --spot-height: calc(100dvh - var(--header-height) - 2 * var(--stage-pad-block) - 26rem);
+  --winner-width: max(var(--min-art-height), var(--spot-height)) * 4 / 3;
+}
+.results-stage .stage-frame {
+  width: min(100%, var(--winner-width) + var(--results-gutter) + var(--results-rail));
+  row-gap: var(--space-3);
+}
+.gameover-stage .stage-frame {
+  width: min(100%, var(--stage-max) + 2 * var(--space-8));
+  row-gap: var(--space-3);
+}
+.results-stage .stage-hud {
+  grid-template-columns: minmax(0, 1fr) var(--results-rail);
+  grid-template-areas:
+    "word turnout"
+    "word clock";
+  column-gap: var(--results-gutter);
+  row-gap: var(--space-half);
+}
+.results-stage .hud-turnout {
+  justify-items: start;
+  padding: 0;
+}
+.hud-next {
+  grid-area: clock;
+  font: var(--weight-medium) var(--text-base) / var(--line-heading) var(--font-mono);
+}
+.results-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
+  grid-template-areas: "main side";
+  align-items: start;
+  gap: var(--results-gutter);
+}
+.results-main {
+  grid-area: main;
+}
+.results-side {
+  grid-area: side;
+}
+/* Scored: the winner (or tied winners, side by side) on top, runners beneath. */
+.result-grid {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: var(--space-2);
+}
+.result-grid > .result-card {
+  flex: 1 1 0;
+  min-width: 0;
+  animation: rise var(--motion-normal) var(--ease) both;
+}
+.result-grid > .result-card[data-feature] {
+  flex-basis: 100%;
+  border-color: var(--accent);
+  box-shadow: var(--sheet-shadow);
+}
+.result-grid[data-tied] > .result-card[data-feature] {
+  flex-basis: calc(50% - var(--space-1));
+}
+/* Unscored: an equal-weight, rank-free gallery. */
+.result-grid[data-scored="false"] {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
+}
+.result-card {
+  overflow: hidden;
+}
+.result-card .gallery-tile {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.result-card .gallery-tile:focus-visible {
+  outline-offset: -2px;
+}
+.result-card .gallery-caption {
+  font: var(--weight-medium) var(--text-base) / var(--line-heading) var(--font-display);
+}
+.result-card[data-feature] .gallery-caption {
+  font-size: var(--text-title);
+}
+.result-score {
+  border-top: var(--border);
+}
+.result-card[data-feature] .result-score strong:first-child {
+  color: var(--accent);
+}
+.skip-reveal {
+  justify-self: center;
+  border-radius: var(--radius-pill);
+}
+.results-side .actions button {
+  flex: 1;
+}
+.judge-feedback {
+  justify-self: start;
+  border-inline-start: 0;
+  padding-inline: 0;
+  font-size: var(--text-base);
+  font-style: italic;
+  color: var(--graphite);
+  max-width: 40rem;
+}
+
+/* Game over: the champion stands centre-stage on a stage rule, 2nd and 3rd
+   flank it as plain labels on the same baseline. Placement is by rank, so a
+   tie never lands in the wrong column; ties switch to an even wrapping row. */
+.podium {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1fr);
+  grid-auto-flow: dense;
+  align-items: end;
+  gap: var(--space-2);
+  border-bottom: var(--tie-width) solid var(--ink);
+}
+.podium-place {
+  display: grid;
+  justify-items: center;
+  align-content: end;
+  gap: var(--space-half);
+  padding: var(--space-3) var(--space-2);
+  text-align: center;
+  min-block-size: 6.5rem;
+  animation: rise var(--motion-normal) var(--ease) both;
+}
+.podium-place[data-rank="1"] {
+  grid-column: 2;
+  min-block-size: 11rem;
+  background: var(--surface);
+  border: var(--border);
+  border-color: var(--accent);
+  border-bottom: 0;
+  border-radius: var(--radius) var(--radius) 0 0;
+  box-shadow: var(--sheet-shadow);
+}
+.podium-place[data-rank="1"] h2 {
+  font: var(--weight-medium) var(--hud-word) / var(--line-heading) var(--font-display);
+}
+.podium-place[data-rank="2"] {
+  grid-column: 1;
+}
+.podium-place[data-rank="3"] {
+  grid-column: 3;
+}
+.podium[data-tied] {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+}
+.podium[data-tied] > .podium-place {
+  grid-column: auto;
+}
+.podium-points {
+  font-family: var(--font-mono);
+}
+.gameover-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
+  align-items: start;
+  gap: var(--results-gutter);
+}
+/* Rematch leads full width; the secondary actions share an even grid below. */
+.gameover-actions .actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.gameover-actions .actions > .primary,
+.gameover-actions .actions:has(> .primary) > :last-child:nth-child(even),
+.gameover-actions .actions:not(:has(> .primary)) > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.gameover-stage .gallery-grid {
+  grid-template-columns: repeat(auto-fill, minmax(0, 14rem));
+}
+
+[data-layout="compact"] .results-stage,
+[data-layout="compact"] .gameover-stage {
+  --spot-height: 100vw;
+}
+[data-layout="compact"] .results-body,
+[data-layout="compact"] .gameover-body {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "main"
+    "side";
+  gap: var(--space-3);
+}
+[data-layout="compact"] .results-stage .stage-hud,
+[data-layout="compact"] .gameover-stage .stage-hud {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "word word"
+    "turnout clock";
+  align-items: center;
+  column-gap: var(--space-2);
+}
+[data-layout="compact"] .hud-next {
+  font-size: var(--text-small);
+}
+/* Phone runners: one centred alignment, pick counts left to the standings. */
+[data-layout="compact"] .result-card:not([data-feature]) .result-score {
+  justify-content: center;
+}
+[data-layout="compact"] .result-card:not([data-feature]) .result-picks {
+  display: none;
+}
+[data-layout="compact"] .result-card:not([data-feature]) .result-details:not(:has(:not(.result-picks))) {
+  display: none;
+}
+[data-layout="compact"] .podium {
+  gap: var(--space-1);
+}
+[data-layout="compact"] .podium-place {
+  padding: var(--space-2) var(--space-1);
+  min-block-size: 5rem;
+}
+[data-layout="compact"] .podium-place[data-rank="1"] {
+  min-block-size: 8rem;
+}
+[data-layout="compact"] .podium-place h2 {
+  font-size: var(--text-base);
+  overflow-wrap: anywhere;
+}
+[data-layout="compact"] .podium-place[data-rank="1"] h2 {
+  font-size: var(--text-title);
+}
+[data-layout="compact"] .gameover-stage .gallery-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* layout-final: results + game over (B, toned) ─────────────────────────
+   Broadcast's scoreboard composition inside Stage's shell: the winner leads
+   at full size with ranks 2–4 as a compact list beside it, standings carry
+   point bars, and game over stands the champion above the lower places.
+   No dark bands: A's HUD heading over an ink rule, A's panels and tokens.
+   Both roots share the voting stage's frame, so all content edges line up. */
+.results-stage,
+.gameover-stage {
+  --results-rail: 24rem;
+  --runner-thumb: 45%;
+  --champion-name: clamp(2.5rem, 4.5vw, 4rem);
+  --result-rank: clamp(1.5rem, 2.4vw, 2.25rem);
+  --result-name: 1.25rem;
+  --lead-name: clamp(1.875rem, 3.2vw, 3rem);
+  --strip-min: 12rem;
+  --score-bar-min: 4.5rem;
+}
+.results-stage .stage-frame,
+.gameover-stage .stage-frame {
+  width: min(100%, var(--stage-max) + 2 * var(--space-8));
+  row-gap: var(--space-3);
+}
+.results-stage .stage-hud,
+.gameover-stage .stage-hud {
+  padding-bottom: var(--space-1);
+  border-bottom: var(--tie-width) solid var(--ink);
+}
+.results-stage .hud-next strong {
+  color: var(--accent);
+}
+.results-stage .results-body,
+.gameover-stage .final-score-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
+  gap: var(--results-gutter);
+  align-items: start;
+}
+.gameover-stage .final-score-grid {
+  align-items: stretch;
+}
+
+/* Rank, name and points: mono rank, serif name, accent for first place. */
+.results-stage .result-rank,
+.gameover-stage .result-rank {
+  font: var(--weight-medium) var(--result-rank) / 1 var(--font-mono);
+}
+.results-stage [data-rank="1"] .result-rank,
+.gameover-stage [data-rank="1"] .result-rank {
+  color: var(--accent);
+}
+.results-stage .result-name,
+.gameover-stage .result-name {
+  display: none;
+}
+
+/* Results, scored: winner + compact runner-up list, bottoms aligned. */
+.result-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.result-lead .result-card {
+  padding: var(--space-1);
+  animation: rise var(--motion-normal) var(--ease) both;
+}
+.result-lead > .result-card {
+  border-color: var(--accent);
+  box-shadow: var(--sheet-shadow);
+}
+.result-lead .gallery-tile {
+  grid-area: art;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.result-lead .gallery-caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.result-lead .result-score {
+  grid-area: score;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-half) var(--space-1);
+  justify-content: normal;
+  padding: var(--space-1) var(--space-1) 0;
+  border-top: 0;
+}
+.result-lead .result-points {
+  justify-self: end;
+  white-space: nowrap;
+}
+.result-lead .result-name {
+  display: block;
+  grid-column: 1 / -1;
+  font: var(--weight-medium) var(--result-name) / var(--line-heading) var(--font-display);
+  overflow-wrap: anywhere;
+}
+.result-lead > .result-card .result-name {
+  font-size: var(--lead-name);
+}
+.result-lead .result-details {
+  grid-area: details;
+  align-content: start;
+}
+.result-lead .result-details:empty {
+  display: none;
+}
+.result-lead > .result-card:not([hidden]) {
+  display: grid;
+  grid-template-areas: "art" "score" "details";
+  grid-template-rows: auto auto 1fr;
+}
+.result-runners {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+.result-runners > .result-card:not([hidden]) {
+  display: grid;
+  grid-template:
+    "art score" auto
+    "art details" 1fr
+    / var(--runner-thumb) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-1);
+}
+.result-runners .result-score {
+  padding-top: 0;
+}
+
+/* Standings: points with a bar scaled to the leader; headers never break. */
+.results-stage .score-table thead th,
+.gameover-stage .score-table thead th {
+  white-space: nowrap;
+}
+.point-score {
+  display: grid;
+  gap: var(--space-half);
+  min-width: var(--score-bar-min);
+}
+.point-score strong {
+  font: var(--weight-strong) var(--text-small) / var(--line-body) var(--font-mono);
+  white-space: nowrap;
+}
+.point-score progress {
+  width: 100%;
+  height: var(--space-half);
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--rule);
+  overflow: hidden;
+}
+.point-score progress::-webkit-progress-bar {
+  background: var(--rule);
+}
+.point-score progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.point-score progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+/* Game over: champion block, lower places on the row beneath. */
+.champion-board {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.champion-runners {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-2);
+}
+.champion-place {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--bar-height) solid var(--rule);
+  animation: rise var(--motion-normal) var(--ease) both;
+}
+.champion-place h2 {
+  font-size: var(--text-title);
+  overflow-wrap: anywhere;
+}
+.champion-place[data-rank="1"] {
+  border-top-color: var(--accent);
+  box-shadow: var(--sheet-shadow);
+}
+.champion-place[data-rank="1"] h2 {
+  font-size: var(--champion-name);
+}
+.gameover-stage .gameover-actions .actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gameover-stage .gameover-actions .actions > :not(.primary):nth-child(n) {
+  grid-column: auto;
+}
+
+/* Game over gallery: every entry in one compact strip. */
+.result-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--strip-min)), 1fr));
+  gap: var(--space-2);
+}
+.result-strip .result-card {
+  overflow: hidden;
+}
+.result-strip .gallery-tile {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.result-strip .result-score {
+  border-top: var(--border);
+}
+.result-strip .result-rank {
+  font-size: var(--text-small);
+}
+
+[data-layout="compact"] .results-stage,
+[data-layout="compact"] .gameover-stage {
+  --runner-thumb: 30%;
+  --champion-name: 2.25rem;
+  --result-rank: 1.375rem;
+  --lead-name: 2rem;
+  --result-name: 1.125rem;
+}
+[data-layout="compact"] .results-stage .results-body,
+[data-layout="compact"] .gameover-stage .final-score-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+[data-layout="compact"] .result-lead {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+/* Undo Stage's phone runner trims: the list rows have room for pick counts. */
+[data-layout="compact"] .results-stage .result-runners .result-card .result-picks {
+  display: inline;
+}
+[data-layout="compact"] .results-stage .result-runners .result-card .result-details:not(:empty) {
+  display: flex;
+}
+[data-layout="compact"] .champion-place {
+  padding: var(--space-1) var(--space-2);
+}
+[data-layout="compact"] .champion-runners {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: var(--space-1);
+}
+[data-layout="compact"] .champion-runners h2 {
+  font-size: var(--result-name);
+}
+[data-layout="compact"] .gameover-stage .gameover-actions .actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-layout="compact"] .result-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.gameover-stage .phase-heading select {
+  min-height: var(--tap);
+  font: inherit;
+}
+
+/* layout-final: voting left column (C) */
+[data-layout="wide"] .voting-stage {
+  --spot-height: calc(100dvh - var(--header-height) - 2 * var(--stage-pad-block) - 4rem);
+  --wing: 6rem;
+}
+[data-layout="wide"] .voting-stage .stage-frame {
+  width: min(100%, var(--stage-max));
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "brief gallery"
+    "ballot gallery"
+    ". gallery";
+  align-items: start;
+  column-gap: var(--space-4);
+  row-gap: var(--space-3);
+}
+[data-layout="wide"] .voting-stage .voting-brief {
+  grid-area: brief;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+[data-layout="wide"] .voting-stage .stage-hud {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "word"
+    "clock"
+    "bar"
+    "turnout";
+}
+[data-layout="wide"] .voting-stage .round-clock time {
+  justify-self: start;
+}
+[data-layout="wide"] .voting-stage .hud-turnout {
+  justify-items: start;
+  gap: var(--space-2);
+  padding-block: var(--space-2) 0;
+}
+[data-layout="wide"] .voting-stage .ballot-bar {
+  width: 100%;
+}
+[data-layout="wide"] .voting-stage .voting-gallery {
+  grid-area: gallery;
+  min-width: 0;
+}
+[data-layout="wide"] .voting-stage .spotlight-body {
+  grid-template-columns:
+    minmax(0, calc(max(var(--min-art-height), var(--spot-height)) * 4 / 3))
+    minmax(5rem, var(--wing));
+  grid-template-areas:
+    "spot strip"
+    "spot .";
+  justify-content: center;
+}
+[data-layout="wide"] .voting-stage .filmstrip {
+  grid-auto-rows: max-content;
+  justify-content: stretch;
+  gap: var(--space-1);
+  padding-inline: var(--space-half);
+}
+[data-layout="wide"] .voting-stage .filmstrip .gallery-tile {
+  grid-template-rows: max-content max-content;
+}
+[data-layout="wide"] .voting-stage .filmstrip .gallery-tile[aria-current="true"] {
+  transform: none;
+}
+[data-layout="wide"] .voting-stage .filmstrip .gallery-caption {
+  padding: var(--space-half);
+  font-size: var(--text-label);
+}
+[data-layout="compact"] .voting-stage .voting-brief {
+  display: contents;
+}
+[data-layout="compact"] .voting-stage .voting-round,
+[data-layout="compact"] .voting-stage .voting-instructions {
+  display: none;
+}
+[data-layout="compact"] .voting-stage .ballot-bar {
+  grid-area: auto;
+  margin-block-start: var(--space-1);
+}
+[data-layout="compact"] .voting-stage .spotlight-body {
+  grid-template-areas:
+    "spot"
+    "strip";
+}
+
+/* ── layout-final: the rest of the app in the Stage grid (Doodle) ─────────────
+   Home/join, exit states, lobby, word vote, reveal, submitted/watching, dialogs
+   and toasts share the stage's width (--stage-max), gutters (--stage-pad-inline)
+   and the HUD's label · title · rule rhythm. */
+
+/* Home / create / join: intro on the left, the form on the right, one shared top edge. */
+.entry {
+  width: min(100%, calc(var(--stage-max) + 2 * var(--stage-pad-inline)));
+  margin: 0 auto;
+  padding: var(--space-8) var(--stage-pad-inline);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 26rem);
+  column-gap: var(--space-8);
+  align-items: start;
+}
+.entry-intro {
+  padding-top: var(--space-2);
+  align-content: start;
+}
+.entry-intro h1 {
+  font-size: clamp(3rem, 6vw, 5rem);
+}
+.entry-intro .room-code {
+  font-size: clamp(3.5rem, 8vw, 6rem);
+}
+.entry-panel {
+  grid-column: 2;
+}
+.entry > .rejoin {
+  grid-column: 2;
+  justify-self: start;
+}
+
+/* Exit states ("Play here?", kicked, room closed…): one centred panel on the stage. */
+.exit {
+  width: min(calc(100% - 2 * var(--stage-pad-inline)), 32rem);
+  margin: var(--space-8) auto;
+}
+
+/* Lobby: room code + roster left, settings and start right; both columns share the top edge. */
+.lobby {
+  width: min(100%, calc(var(--stage-max) + 2 * var(--stage-pad-inline)));
+  margin-inline: auto;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+  column-gap: var(--space-6);
+  padding: var(--space-4) var(--stage-pad-inline);
+}
+.lobby-main {
+  display: grid;
+  align-content: start;
+}
+.lobby-side {
+  padding-top: var(--space-half);
+}
+.lobby .roster-title {
+  padding-top: var(--space-2);
+  border-top: var(--border);
+}
+
+/* Word vote: the stage HUD (round · title · turnout · clock, progress rule), then the cards. */
+.word-stage .stage-frame {
+  gap: var(--space-3);
+}
+.word-stage .word-hint {
+  color: var(--graphite);
+}
+.word-stage .word-card {
+  transform: none;
+  border-radius: var(--radius);
+}
+.word-stage .word-cards {
+  gap: var(--space-3);
+}
+
+/* Reveal: the chosen word centred on the stage. */
+.reveal-screen {
+  justify-items: center;
+}
+.reveal-screen .reveal-panel {
+  width: min(100%, var(--stage-max));
+}
+
+/* Submitted / watching: your submitted drawing (or the watcher note) in a left rail,
+   the live grid on the right; both start on the same top edge under the HUD. */
+.watch-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: var(--space-3);
+  align-items: start;
+}
+.watch-layout > .live-grid,
+.watch-layout > [data-testid="live-empty"] {
+  grid-column: 2;
+}
+.watch-layout > :not(.submitted-preview, .actions, .live-grid, [data-testid="live-empty"]) {
+  grid-column: 1 / -1;
+}
+.watch-layout .submitted-preview {
+  width: 100%;
+  grid-column: 1;
+}
+.watch-layout > .actions {
+  grid-column: 1;
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+}
+
+/* Toasts and the connection banner: centred pills in the paper language. */
+.toast,
+.connection-banner {
+  background: var(--surface);
+  border: var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--sheet-shadow);
+  padding: var(--space-1) var(--space-2);
+}
+.toast {
+  inset-inline: 0;
+  margin-inline: auto;
+  width: max-content;
+}
+
+[data-layout="compact"] .entry {
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-4) var(--stage-pad-inline);
+  gap: var(--space-3);
+}
+[data-layout="compact"] .entry-panel,
+[data-layout="compact"] .entry > .rejoin {
+  grid-column: 1;
+}
+[data-layout="compact"] .lobby {
+  grid-template-columns: minmax(0, 1fr);
+  padding: var(--space-3) var(--stage-pad-inline);
+  row-gap: var(--space-3);
+}
+[data-layout="compact"] .watch-layout {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+}
+[data-layout="compact"] .watch-layout > .live-grid,
+[data-layout="compact"] .watch-layout > [data-testid="live-empty"],
+[data-layout="compact"] .watch-layout .submitted-preview,
+[data-layout="compact"] .watch-layout > .actions {
+  grid-column: 1;
+}
+[data-layout="compact"] .watch-layout .submitted-preview {
+  width: min(100%, 12rem);
+}
+[data-layout="compact"] .word-stage .stage-hud {
+  grid-template-columns: minmax(0, 1fr) max-content;
+  grid-template-areas:
+    "word clock"
+    "turnout turnout"
+    "bar bar";
+}
+[data-layout="compact"] .word-stage .hud-turnout {
+  justify-items: start;
+}
+
+/* Connection lost / reconnecting: a centred paper card at the top edge (over the top bar), clear of the HUD, canvas and dock. */
+.connection-overlay {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-top: var(--space-1);
+}
+.connection-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  border-bottom: var(--border);
+}
+
+/* ── layout-final: cross-review fixes (Doodle) ───────────────────────────── */
+/* Results and game over share the 64rem content edges of lobby, word vote, watching and voting. */
+.results-stage .stage-frame,
+.gameover-stage .stage-frame {
+  width: min(100%, var(--stage-max));
+}
+/* Game-over round gallery: occupied tracks share the full width, so the last card meets the right edge. */
+.result-strip {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--strip-min)), 1fr));
+}
+/* Phone voting: a lone 1st slot spans the ballot; the filmstrip starts on the artwork's left edge. */
+[data-layout="compact"] .ballot-slots:not(:has(> :nth-child(2))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-layout="compact"] .filmstrip {
+  justify-content: start;
+}
+
+/* Short landscape: the lobby fits without scrolling past Start, and the invite QR sits beside the link. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .lobby {
+    padding-block: var(--space-2);
+  }
+  .lobby .room-code {
+    font-size: clamp(2.5rem, 14vh, 4rem);
+  }
+  .lobby .invite {
+    margin-block: var(--space-1);
+  }
+  .lobby .roster-title {
+    margin-block: var(--space-1) var(--space-half);
+  }
+  .lobby .roster li {
+    min-height: var(--tap);
+  }
+  .lobby-side {
+    gap: var(--space-1);
+  }
+  .dialog:has(> .invite-qr) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-content: start;
+    width: min(40rem, calc(100% - 2 * var(--space-2)));
+    max-height: calc(100dvh - 2 * var(--space-1));
+  }
+  .dialog:has(> .invite-qr) > .dialog-header {
+    grid-column: 1 / -1;
+    margin-bottom: var(--space-1);
+  }
+  .dialog:has(> .invite-qr) > .invite-qr {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    width: min(44dvh, var(--qr-size));
+    margin: 0;
+  }
+}
+/* Tied winners: equal lead cards side by side, the lower ranks as a row of compact cards beneath. */
+.result-lead[data-tied] {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.result-coleads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2);
+}
+.result-coleads > .result-card:not([hidden]) {
+  display: grid;
+  grid-template-areas: "art" "score" "details";
+  grid-template-rows: auto auto 1fr;
+  border-color: var(--accent);
+}
+.result-coleads .result-name {
+  font-size: var(--text-title);
+}
+.result-runners[data-row] {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+}
+/* Runner rows: rank and points share a baseline with a gap instead of colliding in the narrower column. */
+.result-runners .result-score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-1);
+}
+.result-runners .result-points {
+  justify-self: end;
+  white-space: nowrap;
+}
+.result-runners .result-rank {
+  font-size: min(var(--result-rank), 1.75rem);
+}
+
+/* Cross-review round 2 (Claude + Codex, settled by Doodle) */
+/* Top bar contents line up with the shared 64rem column; the rule stays full width. */
+.topbar {
+  padding-inline: max(var(--stage-pad-inline), calc((100% - var(--stage-max)) / 2));
+}
+/* Results reveal: concealed cards keep their grid slot so nothing reflows as places appear. */
+.result-lead .result-card[hidden],
+.result-coleads .result-card[hidden],
+.result-runners .result-card[hidden] {
+  display: grid;
+  visibility: hidden;
+}
+.results-stage .skip-reveal {
+  justify-self: start;
+}
+/* Runner cards size to their content instead of stretching to the winner's height. */
+.result-runners:not([data-row]) {
+  grid-auto-rows: auto;
+  align-content: start;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .topbar {
+    padding-inline: var(--stage-pad-inline);
+  }
+}
+/* Phone game over: an odd last action (Leave room) spans the row instead of sitting half width. */
+[data-layout="compact"] .gameover-stage .gameover-actions .actions > :last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
+/* Phone keeps its own compact top-bar inset. */
+[data-layout="compact"] .topbar {
+  padding-inline: var(--space-2);
+}
+
+/* ── layout-final: checkpoint fixes (Doodle) ─────────────────────────────── */
+/* Phone: the connection card floats over the upper canvas, clear of the top bar, HUD, dock and Submit. */
+[data-layout="compact"] .connection-overlay {
+  padding-top: 34dvh;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Short landscape: runner score column is narrow, so rank and points stack instead of colliding. */
+  .results-stage .result-runners .result-score {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .results-stage .result-runners .result-points {
+    justify-self: start;
+  }
+  /* Short landscape lobby: fit the host's Start game and Leave room into the 390px-tall viewport. */
+  .lobby {
+    padding-block: var(--space-1);
+  }
+  .lobby .room-code {
+    font-size: clamp(2rem, 11vh, 3rem);
+  }
+  .lobby .invite {
+    margin-block: var(--space-half);
+  }
+  .lobby .roster-title {
+    margin-block: var(--space-half) 0;
+    padding-top: var(--space-half);
+  }
+  .lobby-side .panel {
+    padding: var(--space-1) var(--space-2);
+  }
+}
+
+/* ── layout-final: short-landscape folds found in final verification (Doodle) ── */
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Voting: the clock shares the word's row and the ballot sits tighter, so Cast ballot is on screen. */
+  [data-layout="wide"] .voting-stage .voting-brief {
+    gap: var(--space-2);
+  }
+  [data-layout="wide"] .voting-stage .stage-hud {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "word clock"
+      "bar bar"
+      "turnout turnout";
+    column-gap: var(--space-3);
+    align-items: end;
+  }
+  [data-layout="wide"] .voting-stage .round-clock {
+    align-self: end;
+  }
+  [data-layout="wide"] .voting-stage .hud-turnout {
+    padding-block: var(--space-1) 0;
+    gap: var(--space-1);
+  }
+  [data-layout="wide"] .voting-stage .ballot-bar {
+    padding: var(--space-2);
+  }
+
+  /* Game over: the host's Rematch sits in a compact row right under the heading. */
+  .gameover-stage .stage-frame {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
+    column-gap: var(--results-gutter);
+    align-items: start;
+  }
+  .gameover-stage .stage-frame > .stage-hud,
+  .gameover-stage .stage-frame > section,
+  .gameover-stage .gameover-actions {
+    grid-column: 1 / -1;
+  }
+  .gameover-stage .stage-frame > .stage-hud {
+    order: 0;
+  }
+  .gameover-stage .gameover-actions {
+    order: 1;
+    padding: var(--space-1) var(--space-2);
+  }
+  .gameover-stage .final-score-grid {
+    display: contents;
+  }
+  .gameover-stage .final-score-grid > * {
+    order: 2;
+  }
+  .gameover-stage .stage-frame > section {
+    order: 3;
+  }
+  .gameover-stage .final-score-grid > .champion-board,
+  .gameover-stage .final-score-grid > .status-panel {
+    grid-column: 1;
+  }
+  .gameover-stage .final-score-grid > :last-child {
+    grid-column: 2;
+  }
+
+  /* Voting: drop the how-to line so the whole ballot, Cast ballot included, is on screen. */
+  [data-layout="wide"] .voting-stage .voting-instructions {
+    display: none;
+  }
 }

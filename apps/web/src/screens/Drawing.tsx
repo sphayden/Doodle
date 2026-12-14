@@ -13,6 +13,16 @@ import { LiveGrid } from "./LiveGrid";
 import { RoundClock, useServerTime } from "./RoundClock";
 import { WordReveal } from "./WordVote";
 
+const sizeNames = ["Small", "Medium", "Large"];
+
+function Icon({ path }: { path: string }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+      <path d={path} />
+    </svg>
+  );
+}
+
 const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cutoff: number }) {
   const [tool, setTool] = useState<Stroke["tool"]>("pen");
   const [color, setColor] = useState<Stroke["color"]>(PALETTE[0].id);
@@ -86,7 +96,7 @@ const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cuto
 
   return (
     <div className="drawing-editor">
-      <div className="drawing-board panel">
+      <div className="drawing-board">
         <Surface
           store={outbox.preview}
           active={capture.active}
@@ -99,28 +109,44 @@ const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cuto
           onLostPointerCapture={capture.onLostPointerCapture}
         />
       </div>
-      <div className="drawing-tools stack" data-testid={ids.tools}>
-        <div className="segments" aria-label="Drawing tools" role="group">
-          <button data-testid={ids.brush} aria-pressed={tool === "pen"} onClick={() => setTool("pen")}>
-            Brush
+      <div className="drawing-tools dock" data-testid={ids.tools}>
+        <div className="dock-group dock-tools" aria-label="Drawing tools" role="group">
+          <button
+            className="dock-icon"
+            data-testid={ids.brush}
+            aria-label="Brush"
+            title="Brush (B)"
+            aria-pressed={tool === "pen"}
+            onClick={() => setTool("pen")}
+          >
+            <Icon path="M4 20c2.5 0 4-1.5 4-3.5S6.5 13 5 14.5 4 18 4 20Zm4-4L19 5l1 1L9 17" />
           </button>
-          <button data-testid={ids.eraser} aria-pressed={tool === "eraser"} onClick={() => setTool("eraser")}>
-            Eraser
+          <button
+            className="dock-icon"
+            data-testid={ids.eraser}
+            aria-label="Eraser"
+            title="Eraser (E)"
+            aria-pressed={tool === "eraser"}
+            onClick={() => setTool("eraser")}
+          >
+            <Icon path="M9 20h11M4.5 15.5l9-9a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L10 20H8.9l-4.4-4.5Zm4-4L15 18" />
           </button>
         </div>
-        <div className="segments" aria-label="Brush size" role="group">
+        <div className="dock-group dock-sizes" aria-label="Brush size" role="group">
           {BRUSH_SIZES.map((diameter, index) => (
             <button
               key={diameter}
+              className="dock-icon dock-size"
               data-testid={ids.size}
+              data-size={index}
+              aria-label={sizeNames[index]}
+              title={`${sizeNames[index]} (${index + 1})`}
               aria-pressed={size === index}
               onClick={() => setSize(index)}
-            >
-              {["Small", "Medium", "Large"][index]}
-            </button>
+            />
           ))}
         </div>
-        <div className="swatches" aria-label="Brush color" role="group">
+        <div className="dock-group swatches" aria-label="Brush color" role="group">
           {PALETTE.map((swatch) => (
             <button
               key={swatch.id}
@@ -128,6 +154,7 @@ const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cuto
               data-testid={ids.swatch}
               data-color={swatch.id}
               aria-label={swatch.name}
+              title={swatch.name}
               aria-pressed={tool === "pen" && color === swatch.id}
               onClick={() => {
                 setColor(swatch.id);
@@ -136,32 +163,39 @@ const Editor = memo(function Editor({ roundId, cutoff }: { roundId: string; cuto
             />
           ))}
         </div>
-        <div className="segments">
+        <div className="dock-group dock-history" aria-label="History" role="group">
           <button
+            className="dock-icon"
             data-testid={ids.undo}
+            aria-label="Undo"
+            title="Undo (Z)"
             disabled={!strokes.length}
             onClick={() => {
               capture.finish();
               outbox.push({ kind: "undo" });
             }}
           >
-            Undo
+            <Icon path="M9 14 4 9l5-5M4 9h11a5 5 0 0 1 0 10h-4" />
           </button>
-          <button data-testid={ids.clear} disabled={!strokes.length} onClick={() => open("clear")}>
-            Clear
+          <button
+            className="dock-icon dock-clear"
+            data-testid={ids.clear}
+            aria-label="Clear"
+            title="Clear"
+            disabled={!strokes.length}
+            onClick={() => open("clear")}
+          >
+            <Icon path="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" />
           </button>
         </div>
         <button
-          className="primary"
+          className="primary dock-submit"
           data-testid={ids.submit}
           disabled={!visible || !online || pending}
           onClick={() => open("submit")}
         >
-          Submit drawing
+          Submit
         </button>
-        <p className="blind-note panel" data-testid={ids.blindPanel}>
-          You’ll see everyone else’s drawings after you submit.
-        </p>
       </div>
       {dialog === "clear" && (
         <Dialog
@@ -237,27 +271,36 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
       time - (member.awaySince ?? time) >= TIMERS.silentReconnectMs,
   );
   return (
-    <section className="round-screen stack" data-editing={screen === "drawing"} data-testid={ids.drawing}>
-      <div className="stack" data-testid={stateId}>
-        <header className="round-heading">
-          <div>
+    <section className="round-screen stage" data-editing={screen === "drawing"} data-testid={ids.drawing}>
+      <div className="stage-frame" data-testid={stateId}>
+        <header className="stage-hud">
+          <div className="hud-word">
             <p className="label">Draw this</p>
-            <h1 data-testid={ids.chosen}>{view.word}</h1>
+            <h1 data-testid={ids.chosen} data-long={view.word.length > 14 || undefined}>
+              {view.word}
+            </h1>
+          </div>
+          <div className="hud-turnout">
+            <div className="turnout" data-many={view.participantCount > 8 || undefined}>
+              <span className="label">
+                {view.submittedCount} of {view.participantCount} done
+              </span>
+              <span className="dots" aria-hidden="true">
+                {room.roster
+                  .filter((member) => member.inRound)
+                  .map((member) => (
+                    <i key={member.memberId} data-filled={member.submitted} title={member.nickname} />
+                  ))}
+              </span>
+            </div>
+            {screen === "drawing" && (
+              <p className="blind-note" data-testid={ids.blindPanel}>
+                Others’ drawings unlock when you submit.
+              </p>
+            )}
           </div>
           <RoundClock drawing time={locked ? end : time} end={end} duration={Math.max(1, end - startsAt)} />
         </header>
-        <div className="turnout">
-          <span className="label">
-            {view.submittedCount} of {view.participantCount} done
-          </span>
-          <span className="dots" aria-hidden="true">
-            {room.roster
-              .filter((member) => member.inRound)
-              .map((member) => (
-                <i key={member.memberId} data-filled={member.submitted} title={member.nickname} />
-              ))}
-          </span>
-        </div>
         {screen === "timesUp" ? (
           <div className="stack">
             {room.you.inRound && (

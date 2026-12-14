@@ -1967,7 +1967,7 @@ legend {
   padding: var(--space-1) var(--space-2);
 }
 [data-layout="compact"] .champion-runners {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
   gap: var(--space-1);
 }
 [data-layout="compact"] .champion-runners h2 {
@@ -2236,12 +2236,12 @@ legend {
   justify-items: start;
 }
 
-/* Connection lost / reconnecting: a centred paper card at the bottom of the stage, not a full-width strip. */
+/* Connection lost / reconnecting: a centred paper card at the top edge (over the top bar), clear of the HUD, canvas and dock. */
 .connection-overlay {
   display: grid;
   justify-items: center;
-  align-content: end;
-  padding-bottom: var(--space-3);
+  align-content: start;
+  padding-top: var(--space-1);
 }
 .connection-banner {
   display: flex;
@@ -2249,4 +2249,135 @@ legend {
   gap: var(--space-2);
   min-height: var(--tap);
   border-bottom: var(--border);
+}
+
+/* ── layout-final: cross-review fixes (Doodle) ───────────────────────────── */
+/* Results and game over share the 64rem content edges of lobby, word vote, watching and voting. */
+.results-stage .stage-frame,
+.gameover-stage .stage-frame {
+  width: min(100%, var(--stage-max));
+}
+/* Game-over round gallery: occupied tracks share the full width, so the last card meets the right edge. */
+.result-strip {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--strip-min)), 1fr));
+}
+/* Phone voting: a lone 1st slot spans the ballot; the filmstrip starts on the artwork's left edge. */
+[data-layout="compact"] .ballot-slots:not(:has(> :nth-child(2))) {
+  grid-template-columns: minmax(0, 1fr);
+}
+[data-layout="compact"] .filmstrip {
+  justify-content: start;
+}
+
+/* Short landscape: the lobby fits without scrolling past Start, and the invite QR sits beside the link. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .lobby {
+    padding-block: var(--space-2);
+  }
+  .lobby .room-code {
+    font-size: clamp(2.5rem, 14vh, 4rem);
+  }
+  .lobby .invite {
+    margin-block: var(--space-1);
+  }
+  .lobby .roster-title {
+    margin-block: var(--space-1) var(--space-half);
+  }
+  .lobby .roster li {
+    min-height: var(--tap);
+  }
+  .lobby-side {
+    gap: var(--space-1);
+  }
+  .dialog:has(> .invite-qr) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: var(--space-3);
+    align-content: start;
+    width: min(40rem, calc(100% - 2 * var(--space-2)));
+    max-height: calc(100dvh - 2 * var(--space-1));
+  }
+  .dialog:has(> .invite-qr) > .dialog-header {
+    grid-column: 1 / -1;
+    margin-bottom: var(--space-1);
+  }
+  .dialog:has(> .invite-qr) > .invite-qr {
+    grid-column: 2;
+    grid-row: 2 / span 3;
+    width: min(44dvh, var(--qr-size));
+    margin: 0;
+  }
+}
+/* Tied winners: equal lead cards side by side, the lower ranks as a row of compact cards beneath. */
+.result-lead[data-tied] {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+}
+.result-coleads {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--space-2);
+}
+.result-coleads > .result-card:not([hidden]) {
+  display: grid;
+  grid-template-areas: "art" "score" "details";
+  grid-template-rows: auto auto 1fr;
+  border-color: var(--accent);
+}
+.result-coleads .result-name {
+  font-size: var(--text-title);
+}
+.result-runners[data-row] {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-rows: auto;
+}
+/* Runner rows: rank and points share a baseline with a gap instead of colliding in the narrower column. */
+.result-runners .result-score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  column-gap: var(--space-1);
+}
+.result-runners .result-points {
+  justify-self: end;
+  white-space: nowrap;
+}
+.result-runners .result-rank {
+  font-size: min(var(--result-rank), 1.75rem);
+}
+
+/* Cross-review round 2 (Claude + Codex, settled by Doodle) */
+/* Top bar contents line up with the shared 64rem column; the rule stays full width. */
+.topbar {
+  padding-inline: max(var(--stage-pad-inline), calc((100% - var(--stage-max)) / 2));
+}
+/* Results reveal: concealed cards keep their grid slot so nothing reflows as places appear. */
+.result-lead .result-card[hidden],
+.result-coleads .result-card[hidden],
+.result-runners .result-card[hidden] {
+  display: grid;
+  visibility: hidden;
+}
+.results-stage .skip-reveal {
+  justify-self: start;
+}
+/* Runner cards size to their content instead of stretching to the winner's height. */
+.result-runners:not([data-row]) {
+  grid-auto-rows: auto;
+  align-content: start;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .topbar {
+    padding-inline: var(--stage-pad-inline);
+  }
+}
+/* Phone game over: an odd last action (Leave room) spans the row instead of sitting half width. */
+[data-layout="compact"] .gameover-stage .gameover-actions .actions > :last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+
+/* Phone keeps its own compact top-bar inset. */
+[data-layout="compact"] .topbar {
+  padding-inline: var(--space-2);
 }

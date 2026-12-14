@@ -156,11 +156,29 @@ function RoundGallery({
       ) : scored ? (
         // Scored: the winner leads at full size, ranks 2–4 stack beside it as a compact list.
         <div className="result-lead" data-tied={winners > 1 || undefined}>
-          {renderEntry(featured[0]!, concealed(0))}
-          {featured.length > 1 && (
-            <div className="result-runners">
-              {featured.slice(1).map((entry, index) => renderEntry(entry, concealed(index + 1)))}
-            </div>
+          {winners > 1 ? (
+            // Tied winners share equal lead cards; lower ranks keep the compact list beneath.
+            <>
+              <div className="result-coleads">
+                {featured.slice(0, winners).map((entry, index) => renderEntry(entry, concealed(index)))}
+              </div>
+              {featured.length > winners && (
+                <div className="result-runners" data-row="">
+                  {featured
+                    .slice(winners)
+                    .map((entry, index) => renderEntry(entry, concealed(index + winners)))}
+                </div>
+              )}
+            </>
+          ) : (
+            <>
+              {renderEntry(featured[0]!, concealed(0))}
+              {featured.length > 1 && (
+                <div className="result-runners">
+                  {featured.slice(1).map((entry, index) => renderEntry(entry, concealed(index + 1)))}
+                </div>
+              )}
+            </>
           )}
         </div>
       ) : (

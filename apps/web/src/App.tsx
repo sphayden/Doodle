@@ -53,6 +53,11 @@ function ConnectionBanner({ connection, lostAt }: { connection: RoomState["conne
 export function App() {
   const { code, connection, exit, snapshot, pensDown, toast, lostAt } = useRoom((state) => state);
   useDrawingWakeLock(gameInProgress(snapshot));
+  // Each phase starts at the top, even if the previous screen (e.g. the game-over gallery) was scrolled.
+  const roomPhase = snapshot?.phase;
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [roomPhase]);
   const phase = snapshot && phases[snapshot.phase];
   return (
     <div className="shell" data-testid={ids.app}>

@@ -33,7 +33,6 @@ test("all screens", async ({ browser }, info) => {
     hasTouch: info.project.use.hasTouch,
     isMobile: info.project.use.isMobile,
   };
-  const landscape = info.project.name === "landscape";
   const players = await Promise.all([0, 1, 2, 3].map(() => newPlayer(browser, options)));
   const [a, b, c, d] = players as [
     (typeof players)[0],
@@ -146,7 +145,7 @@ test("all screens", async ({ browser }, info) => {
       await a.context.setOffline(false);
       await expect(byId(a.page, ids.offline)).toBeHidden({ timeout: 20_000 });
     });
-    if (landscape) return;
+    // Landscape continues through voting, results and game over too.
 
     for (const p of [a, c]) {
       await byId(p.page, ids.submit).click();
@@ -154,56 +153,52 @@ test("all screens", async ({ browser }, info) => {
     }
     await expect(byId(a.page, ids.judging)).toBeVisible({ timeout: 120_000 });
     await shot(a.page, "18-voting");
-    const tiles = byId(a.page, ids.gallery);
-    for (let i = 0; i < 4; i++) {
-      await tiles.nth(i).click();
-      if (
-        await byId(a.page, ids.first)
-          .isEnabled()
-          .catch(() => false)
-      ) {
-        await shot(a.page, "19-voting-pick");
-        await byId(a.page, ids.first).click();
-        break;
-      }
-      await byId(a.page, ids.galleryClose)
-        .click()
-        .catch(() => undefined);
-    }
-    await byId(a.page, ids.galleryClose)
-      .click({ timeout: 2_000 })
-      .catch(() => undefined);
-    for (const p of [a, b, c, d]) {
-      const t = byId(p.page, ids.gallery);
-      for (let i = 0; i < 4; i++) {
-        await t
+    // Each eligible voter opens drawings, picks 1st (and 2nd), then casts. Short timeouts keep it quick.
+    const castBallot = async (page: Page, shotPick: boolean) => {
+      const picks = [ids.first, ids.second];
+      const tiles = byId(page, ids.gallery);
+      const count = await tiles.count();
+      for (let i = 0; i < count && picks.length; i++) {
+        await tiles
           .nth(i)
-          .click()
+          .click({ timeout: 3_000 })
           .catch(() => undefined);
-        const first = byId(p.page, ids.first);
-        if (await first.isEnabled().catch(() => false)) {
-          await first.click();
-          break;
+        const button = byId(page, picks[0]!);
+        if (await button.isEnabled({ timeout: 1_000 }).catch(() => false)) {
+          if (shotPick && picks.length === 1) await shot(page, "19-voting-pick");
+          await button.click({ timeout: 2_000 }).catch(() => undefined);
+          picks.shift();
         }
-        await byId(p.page, ids.galleryClose)
-          .click({ timeout: 2_000 })
+        await byId(page, ids.galleryClose)
+          .click({ timeout: 1_500 })
           .catch(() => undefined);
       }
-      await byId(p.page, ids.galleryClose)
+      await byId(page, ids.galleryClose)
         .click({ timeout: 1_000 })
         .catch(() => undefined);
-      await byId(p.page, ids.ballot)
-        .click({ timeout: 3_000 })
-        .catch(() => undefined);
+    };
+    await castBallot(a.page, true);
+    for (const p of [b, c, d]) await castBallot(p.page, false);
+    // Hold the last voter's cast back so "Ballot cast." stays on screen long enough to capture.
+    for (const p of [a, b]) {
+      const ballot = byId(p.page, ids.ballot);
+      if (await ballot.isEnabled({ timeout: 1_500 }).catch(() => false))
+        await ballot.click({ timeout: 2_000 }).catch(() => undefined);
     }
     await safe("ballot-cast", async () => {
       await expect(byId(a.page, ids.ballotCast)).toBeVisible({ timeout: 5_000 });
       await shot(a.page, "20-voting-cast");
     });
+    {
+      const ballot = byId(c.page, ids.ballot);
+      if (await ballot.isEnabled({ timeout: 1_500 }).catch(() => false))
+        await ballot.click({ timeout: 2_000 }).catch(() => undefined);
+    }
     await expect(byId(a.page, ids.results)).toBeVisible({ timeout: 90_000 });
     await shot(a.page, "21-results", 1500);
     await expect(byId(a.page, ids.gameOver)).toBeVisible({ timeout: 90_000 });
     await shot(a.page, "22-game-over", 1500);
+    await shot(c.page, "25-game-over-guest", 300);
     await safe("gallery-dialog", async () => {
       await byId(a.page, ids.gallery).first().click();
       await expect(byId(a.page, ids.galleryDialog)).toBeVisible();
@@ -217,5 +212,53 @@ test("all screens", async ({ browser }, info) => {
     });
   } finally {
     await closeAll(...players.map((p) => p.context));
+  }
+});
+
+test("AI judging and unscored results", async ({ browser }, info) => {
+  test.setTimeout(300_000);
+  const out = join(dir!, info.project.name);
+  mkdirSync(out, { recursive: true });
+  const options = {
+    viewport: info.project.use.viewport ?? { width: 1440, height: 900 },
+    hasTouch: info.project.use.hasTouch,
+    isMobile: info.project.use.isMobile,
+  };
+  const shot = async (page: Page, name: string, wait = 1500) => {
+    await page.waitForTimeout(wait);
+    await page.screenshot({ path: join(out, "all-" + name + ".png") });
+  };
+  // "unscored" needs a server started with MOCK_JUDGE_HEALTH=down (LAYOUT_JUDGE_DOWN=1 marks that run).
+  for (const mode of ["ai", "unscored"] as const) {
+    if (mode === "unscored" && process.env.LAYOUT_JUDGE_DOWN !== "1") continue;
+    const players = await Promise.all([0, 1, 2].map(() => newPlayer(browser, options)));
+    const [a, b, c] = players as [(typeof players)[0], (typeof players)[0], (typeof players)[0]];
+    const name = mode === "ai" ? "27-ai-judging" : "26-results-unscored";
+    try {
+      const code = await createRoom(a.page, "Mira");
+      await joinRoom(b.page, code, "Jonah");
+      if (mode === "ai") await joinRoom(c.page, code, "Priya");
+      await chooseSettings(a.page, { [ids.rounds]: 1, [ids.judgeMode]: mode === "ai" ? "ai" : "players" });
+      await byId(a.page, ids.start).click();
+      if (mode === "unscored") await byId(a.page, ids.confirm).click({ timeout: 5_000 });
+      const active = mode === "ai" ? [a, b, c] : [a, b];
+      for (const p of active) await voteFirstWord(p.page);
+      for (const [k, p] of active.entries()) {
+        await expect(byId(p.page, ids.canvas).last()).toBeVisible({ timeout: 20_000 });
+        await drawStroke(p.page, k);
+        await byId(p.page, ids.submit).click();
+        await byId(p.page, ids.submitConfirm).click();
+      }
+      if (mode === "ai") {
+        await expect(byId(a.page, ids.aiJudging)).toBeVisible({ timeout: 60_000 });
+        await shot(a.page, name, 300);
+      }
+      await expect(byId(a.page, ids.results)).toBeVisible({ timeout: 90_000 });
+      if (mode === "unscored") await shot(a.page, name);
+    } catch (error) {
+      console.log("state " + name + " skipped: " + String(error).split("\n")[0]);
+    } finally {
+      await closeAll(...players.map((p) => p.context));
+    }
   }
 });

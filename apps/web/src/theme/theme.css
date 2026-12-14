@@ -1392,6 +1392,10 @@ legend {
   display: grid;
   gap: var(--space-1);
 }
+.spotlight .ballot-bar .primary {
+  white-space: nowrap;
+  padding-inline: var(--space-1);
+}
 .ballot-slot {
   padding-block: var(--space-1);
   border-bottom: var(--border);

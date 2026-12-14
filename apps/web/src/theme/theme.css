@@ -1716,10 +1716,6 @@ legend {
    Home/join, exit states, lobby, word vote, reveal, submitted/watching, dialogs
    and toasts share the stage's width (--stage-max), gutters (--stage-pad-inline)
    and the HUD's label · title · rule rhythm. */
-.shell > main {
-  display: grid;
-  align-content: start;
-}
 
 /* Home / create / join: intro on the left, the form on the right, one shared top edge. */
 .entry {

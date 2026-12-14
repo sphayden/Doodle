@@ -46,7 +46,7 @@ export function useGallery(gameId: string | null, roundNumber: number) {
   };
 }
 
-export function GalleryImage({ item }: { item: GalleryItem }) {
+export function GalleryImage({ item, bare = false }: { item: GalleryItem; bare?: boolean }) {
   const store = galleryCanvas(item.entryId);
   useSyncExternalStore(store.subscribe, store.getSnapshot);
   const status =
@@ -61,29 +61,45 @@ export function GalleryImage({ item }: { item: GalleryItem }) {
   return status ? (
     <div
       className="gallery-placeholder"
-      data-testid={ids.galleryImage}
+      data-testid={bare ? undefined : ids.galleryImage}
       style={{ aspectRatio: `${CANVAS.width} / ${CANVAS.height}` }}
     >
       {status}
     </div>
   ) : (
-    <Surface store={store} data-testid={ids.galleryImage} role="img" aria-label={item.alt ?? item.label} />
+    <Surface
+      store={store}
+      data-testid={bare ? undefined : ids.galleryImage}
+      role="img"
+      aria-label={item.alt ?? item.label}
+    />
   );
 }
 
-export function GalleryTile({ item, onOpen }: { item: GalleryItem; onOpen: () => void }) {
+export function GalleryTile({
+  item,
+  onOpen,
+  current,
+}: {
+  item: GalleryItem;
+  onOpen: () => void;
+  current?: boolean;
+}) {
   return (
     <button
       className="gallery-tile panel"
+      aria-current={current || undefined}
       data-testid={ids.gallery}
       data-entry-id={item.entryId}
       data-pick={item.pick}
       onClick={onOpen}
     >
       <GalleryImage item={item} />
-      <span>{item.label}</span>
-      {item.pick === "first" && <span className="tag">★ 1st</span>}
-      {item.pick === "second" && <span className="tag">☆ 2nd</span>}
+      <span className="gallery-caption">
+        <span>{item.label}</span>
+        {item.pick === "first" && <span className="tag pick-tag">★ 1st</span>}
+        {item.pick === "second" && <span className="tag pick-tag">☆ 2nd</span>}
+      </span>
     </button>
   );
 }

@@ -194,75 +194,86 @@ export function Results({ room }: { room: RoomSnapshot }) {
       ? 4
       : Math.min(4, 1 + Math.floor(Math.max(0, time - readyAt) / 320));
   return (
-    <section className="round-screen stack" data-testid={ids.results}>
-      <header className="phase-heading">
-        <div className="stack">
-          <p className="label">
-            Round {room.roundNumber} · {view.word}
-          </p>
-          <h1>Results</h1>
-        </div>
-        <p className="label">
-          {view.mode === "ai" ? "Judged by AI" : view.mode === "players" ? "Decided by vote" : "Unscored"}
-        </p>
-      </header>
-      {view.waiting ? (
-        <div className="panel status-panel stack" data-testid={ids.waiting}>
-          <p role="status">Waiting for players · {seconds}s</p>
-          <p>The next round starts when two players are ready to draw.</p>
-          <div className="actions">
-            <SwitchToDrawing room={room} disabled={disabled} />
-            {room.you.isHost && (
-              <button
-                data-testid={ids.endGame}
-                disabled={disabled}
-                onClick={async () => {
-                  const ack = await roomAction("game:end", { gameId });
-                  if (!ack.ok) updateRoom({ toast: errorText(ack.code) });
-                }}
-              >
-                End game now
+    <section className="round-screen stage results-stage" data-testid={ids.results}>
+      <div className="stage-frame">
+        <header className="stage-hud">
+          <div className="hud-word">
+            <p className="label">
+              Round {room.roundNumber} · {view.word}
+            </p>
+            <h1>Results</h1>
+          </div>
+          <div className="hud-turnout">
+            <p className="label">
+              {view.mode === "ai" ? "Judged by AI" : view.mode === "players" ? "Decided by vote" : "Unscored"}
+            </p>
+          </div>
+          {!view.waiting && (
+            <p className="hud-next" data-testid={ids.nextRound}>
+              {room.roundNumber === room.totalRounds ? "Final standings" : "Next round"} in {seconds}s
+            </p>
+          )}
+        </header>
+        <div className="results-body">
+          <div className="results-main stack">
+            {view.feedback && <blockquote className="judge-feedback">{view.feedback}</blockquote>}
+            {gallery.error && (
+              <p role="alert">
+                {gallery.error}{" "}
+                <button data-testid={ids.retry} onClick={gallery.retry}>
+                  Retry gallery
+                </button>
+              </p>
+            )}
+            <RoundGallery room={room} round={view} opened={opened} setOpened={setOpened} reveal={reveal} />
+            {reveal < 4 && (
+              <button className="skip-reveal" data-testid={ids.skipReveal} onClick={() => setSkip(true)}>
+                Skip reveal
               </button>
             )}
           </div>
+          <aside className="results-side stack">
+            {view.waiting && (
+              <div className="panel status-panel stack" data-testid={ids.waiting}>
+                <p role="status">Waiting for players · {seconds}s</p>
+                <p>The next round starts when two players are ready to draw.</p>
+                <div className="actions">
+                  <SwitchToDrawing room={room} disabled={disabled} />
+                  {room.you.isHost && (
+                    <button
+                      data-testid={ids.endGame}
+                      disabled={disabled}
+                      onClick={async () => {
+                        const ack = await roomAction("game:end", { gameId });
+                        if (!ack.ok) updateRoom({ toast: errorText(ack.code) });
+                      }}
+                    >
+                      End game now
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+            {view.unscoredReason && (
+              <p className="panel status-panel" data-testid={ids.resultsUnscored}>
+                {view.judgeUnavailable ? unscored.judge_unavailable : unscored[view.unscoredReason]}
+              </p>
+            )}
+            {view.fallbackApplied === "players_vote" && view.mode === "players" && (
+              <p className="panel status-panel" data-testid={ids.aiFallback}>
+                Judge unavailable: players voted
+              </p>
+            )}
+            <Standings rows={view.standings} memberId={room.you.memberId} previous={previous} />
+            <div className="actions">
+              {!view.waiting && <SwitchToDrawing room={room} disabled={disabled} />}
+              <button data-testid={ids.leave} onClick={() => void leaveRoom()}>
+                Leave room
+              </button>
+            </div>
+          </aside>
         </div>
-      ) : (
-        <div className="phase-heading">
-          <p data-testid={ids.nextRound}>
-            {room.roundNumber === room.totalRounds ? "Final standings" : "Next round"} in {seconds}s
-          </p>
-          <SwitchToDrawing room={room} disabled={disabled} />
-        </div>
-      )}
-      {view.unscoredReason && (
-        <p className="panel status-panel" data-testid={ids.resultsUnscored}>
-          {view.judgeUnavailable ? unscored.judge_unavailable : unscored[view.unscoredReason]}
-        </p>
-      )}
-      {view.fallbackApplied === "players_vote" && view.mode === "players" && (
-        <p className="panel status-panel" data-testid={ids.aiFallback}>
-          Judge unavailable: players voted
-        </p>
-      )}
-      {view.feedback && <blockquote className="judge-feedback">{view.feedback}</blockquote>}
-      {gallery.error && (
-        <p role="alert">
-          {gallery.error}{" "}
-          <button data-testid={ids.retry} onClick={gallery.retry}>
-            Retry gallery
-          </button>
-        </p>
-      )}
-      <RoundGallery room={room} round={view} opened={opened} setOpened={setOpened} reveal={reveal} />
-      {reveal < 4 && (
-        <button data-testid={ids.skipReveal} onClick={() => setSkip(true)}>
-          Skip reveal
-        </button>
-      )}
-      <Standings rows={view.standings} memberId={room.you.memberId} previous={previous} />
-      <button data-testid={ids.leave} onClick={() => void leaveRoom()}>
-        Leave room
-      </button>
+      </div>
     </section>
   );
 }
@@ -318,145 +329,163 @@ export function GameOver({ room }: { room: RoomSnapshot }) {
   }
 
   return (
-    <section className="round-screen stack" data-testid={ids.gameOver}>
-      <header className="phase-heading">
-        <h1>Game over</h1>
-        {view.endedEarly && (
-          <p className="label" data-testid={ids.endedEarly}>
-            Game ended early
-          </p>
-        )}
-      </header>
-      {view.noWinner ? (
-        <p className="panel status-panel" data-testid={ids.noWinner}>
-          No winner · This game was unscored.
-        </p>
-      ) : (
-        <div className="podium" data-testid={ids.podium}>
-          {view.standings
-            .filter((row) => row.rank <= 3 && row.total > 0)
-            .map((row) => (
-              <article key={row.memberId} className="panel stack" data-rank={row.rank}>
-                <span className="label">
-                  {rankText(
-                    row.rank,
-                    view.standings.some((peer) => peer !== row && peer.rank === row.rank),
-                  )}
-                </span>
-                <h2>{row.nickname}</h2>
-                <p>{row.total} pts</p>
-              </article>
-            ))}
-        </div>
-      )}
-      <Standings rows={view.standings} memberId={room.you.memberId} final />
-      <div className="panel status-panel stack">
-        {room.you.isHost && !canStart && (
-          <p>Rematch needs two connected players and enough words for the selected rounds.</p>
-        )}
-        {!room.you.isHost && (
-          <p>
-            Waiting for {room.roster.find((seat) => seat.memberId === room.hostId)?.nickname ?? "the host"}…
-          </p>
-        )}
-        <div className="actions">
-          {room.you.isHost && (
-            <>
-              <button
-                className="primary"
-                data-testid={ids.rematch}
-                disabled={disabled || !canStart}
-                onClick={() => {
-                  if (!startPreview) return;
-                  if (startPreview.mode === "unscored") setConfirmation(startPreview);
-                  else void rematch(startPreview, false);
-                }}
-              >
-                Rematch
-              </button>
-              <button
-                data-testid={ids.lobby}
-                disabled={disabled}
-                onClick={async () => {
-                  const ack = await roomAction("game:lobby", { gameId });
-                  if (!ack.ok) updateRoom({ toast: errorText(ack.code) });
-                }}
-              >
-                Back to lobby
-              </button>
-              <button data-testid={ids.settings} onClick={() => setSettings(true)}>
-                Edit settings
-              </button>
-            </>
-          )}
-          <SwitchToDrawing room={room} disabled={disabled} />
-          <button data-testid={ids.leave} onClick={() => void leaveRoom()}>
-            Leave room
-          </button>
-        </div>
-      </div>
-      {!!view.bestOfEach.length && (
-        <section className="stack" data-testid={ids.bestOf}>
-          <h2>Best of each player</h2>
-          <div className="gallery-grid">
-            {view.bestOfEach.map((best) => {
-              const entry = view.roundsSummary
-                .find((summary) => summary.roundNumber === best.roundNumber)
-                ?.entries.find((row) => row.entryId === best.entryId);
-              if (!entry) return null;
-              return (
-                <button
-                  key={best.memberId}
-                  className="panel best-card"
-                  data-testid={ids.bestEntry}
-                  onClick={() => {
-                    setSelected(best.roundNumber);
-                    setOpened(best.entryId);
-                  }}
-                >
-                  {entry.nickname} · Round {best.roundNumber} · {entry.points} pts
-                </button>
-              );
-            })}
+    <section className="round-screen stage gameover-stage" data-testid={ids.gameOver}>
+      <div className="stage-frame">
+        <header className="stage-hud">
+          <div className="hud-word">
+            <p className="label">
+              {view.roundsSummary.length} {view.roundsSummary.length === 1 ? "round" : "rounds"} played
+            </p>
+            <h1>Game over</h1>
           </div>
-        </section>
-      )}
-      {round && (
-        <section className="stack">
-          <div className="phase-heading">
-            <h2>Round gallery</h2>
+          {view.endedEarly && (
+            <div className="hud-turnout">
+              <p className="label" data-testid={ids.endedEarly}>
+                Game ended early
+              </p>
+            </div>
+          )}
+        </header>
+        {view.noWinner ? (
+          <p className="panel status-panel" data-testid={ids.noWinner}>
+            No winner · This game was unscored.
+          </p>
+        ) : (
+          <div className="podium" data-testid={ids.podium}>
+            {view.standings
+              .filter((row) => row.rank <= 3 && row.total > 0)
+              .map((row) => (
+                <article key={row.memberId} className="podium-place" data-rank={row.rank}>
+                  <span className="label">
+                    {rankText(
+                      row.rank,
+                      view.standings.some((peer) => peer !== row && peer.rank === row.rank),
+                    )}
+                  </span>
+                  <h2>{row.nickname}</h2>
+                  <p className="podium-points">{row.total} pts</p>
+                </article>
+              ))}
+          </div>
+        )}
+        <div className="gameover-body">
+          <Standings rows={view.standings} memberId={room.you.memberId} final />
+          <div className="panel status-panel stack gameover-actions">
+            {room.you.isHost && !canStart && (
+              <p>Rematch needs two connected players and enough words for the selected rounds.</p>
+            )}
+            {!room.you.isHost && (
+              <p>
+                Waiting for{" "}
+                {room.roster.find((seat) => seat.memberId === room.hostId)?.nickname ?? "the host"}…
+              </p>
+            )}
             <div className="actions">
-              <label>
-                Round{" "}
-                <select
-                  data-testid={ids.roundSelect}
-                  value={round.roundNumber}
-                  onChange={(event) => {
-                    setSelected(Number(event.target.value));
-                    setOpened(undefined);
-                  }}
-                >
-                  {view.roundsSummary.map((summary) => (
-                    <option key={summary.roundId} value={summary.roundNumber}>
-                      {summary.roundNumber} · {summary.word}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <SaveImage key={round.roundId} round={round} online={!disabled} />
+              {room.you.isHost && (
+                <>
+                  <button
+                    className="primary"
+                    data-testid={ids.rematch}
+                    disabled={disabled || !canStart}
+                    onClick={() => {
+                      if (!startPreview) return;
+                      if (startPreview.mode === "unscored") setConfirmation(startPreview);
+                      else void rematch(startPreview, false);
+                    }}
+                  >
+                    Rematch
+                  </button>
+                  <button
+                    data-testid={ids.lobby}
+                    disabled={disabled}
+                    onClick={async () => {
+                      const ack = await roomAction("game:lobby", { gameId });
+                      if (!ack.ok) updateRoom({ toast: errorText(ack.code) });
+                    }}
+                  >
+                    Back to lobby
+                  </button>
+                  <button data-testid={ids.settings} onClick={() => setSettings(true)}>
+                    Edit settings
+                  </button>
+                </>
+              )}
+              <SwitchToDrawing room={room} disabled={disabled} />
+              <button data-testid={ids.leave} onClick={() => void leaveRoom()}>
+                Leave room
+              </button>
             </div>
           </div>
-          {gallery.error && (
-            <p role="alert">
-              {gallery.error}{" "}
-              <button data-testid={ids.retry} onClick={gallery.retry}>
-                Retry gallery
-              </button>
-            </p>
-          )}
-          <RoundGallery key={round.roundId} room={room} round={round} opened={opened} setOpened={setOpened} />
-        </section>
-      )}
+        </div>
+        {!!view.bestOfEach.length && (
+          <section className="stack" data-testid={ids.bestOf}>
+            <h2>Best of each player</h2>
+            <div className="gallery-grid">
+              {view.bestOfEach.map((best) => {
+                const entry = view.roundsSummary
+                  .find((summary) => summary.roundNumber === best.roundNumber)
+                  ?.entries.find((row) => row.entryId === best.entryId);
+                if (!entry) return null;
+                return (
+                  <button
+                    key={best.memberId}
+                    className="panel best-card"
+                    data-testid={ids.bestEntry}
+                    onClick={() => {
+                      setSelected(best.roundNumber);
+                      setOpened(best.entryId);
+                    }}
+                  >
+                    {entry.nickname} · Round {best.roundNumber} · {entry.points} pts
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        )}
+        {round && (
+          <section className="stack">
+            <div className="phase-heading">
+              <h2>Round gallery</h2>
+              <div className="actions">
+                <label>
+                  Round{" "}
+                  <select
+                    data-testid={ids.roundSelect}
+                    value={round.roundNumber}
+                    onChange={(event) => {
+                      setSelected(Number(event.target.value));
+                      setOpened(undefined);
+                    }}
+                  >
+                    {view.roundsSummary.map((summary) => (
+                      <option key={summary.roundId} value={summary.roundNumber}>
+                        {summary.roundNumber} · {summary.word}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <SaveImage key={round.roundId} round={round} online={!disabled} />
+              </div>
+            </div>
+            {gallery.error && (
+              <p role="alert">
+                {gallery.error}{" "}
+                <button data-testid={ids.retry} onClick={gallery.retry}>
+                  Retry gallery
+                </button>
+              </p>
+            )}
+            <RoundGallery
+              key={round.roundId}
+              room={room}
+              round={round}
+              opened={opened}
+              setOpened={setOpened}
+            />
+          </section>
+        )}
+      </div>
       {settings && room.you.isHost && (
         <Settings room={room} disabled={disabled} close={() => setSettings(false)} />
       )}

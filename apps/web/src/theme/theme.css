@@ -1543,7 +1543,7 @@ legend {
 .result-grid[data-tied] > .result-card[data-feature] {
   flex-basis: calc(50% - var(--space-1));
 }
-/* Unscored: an equal-weight, rank-free gallery. */
+/* Unscored: an equal-weight gallery. */
 .result-grid[data-scored="false"] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
@@ -2289,6 +2289,9 @@ legend {
   .lobby-side {
     gap: var(--space-1);
   }
+  [data-layout="wide"] .lobby-side > .last-game {
+    order: 1;
+  }
   .dialog:has(> .invite-qr) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -2353,6 +2356,7 @@ legend {
   padding-inline: max(var(--stage-pad-inline), calc((100% - var(--stage-max)) / 2));
 }
 /* Results reveal: concealed cards keep their grid slot so nothing reflows as places appear. */
+.result-grid .result-card[hidden],
 .result-lead .result-card[hidden],
 .result-coleads .result-card[hidden],
 .result-runners .result-card[hidden] {

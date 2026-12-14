@@ -100,7 +100,7 @@ export function Lobby({ room }: { room: RoomSnapshot }) {
       </div>
       <aside className="lobby-side stack">
         {lastGame && (
-          <section className="panel stack status-panel" data-testid={ids.lastGame}>
+          <section className="panel stack status-panel last-game" data-testid={ids.lastGame}>
             <h2>Last game</h2>
             <p>
               {lastGame.noWinner

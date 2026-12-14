@@ -104,9 +104,12 @@ function RoundGallery({
   /** Game-over summary: every entry in one compact, equal-weight strip. */
   compact?: boolean;
 }) {
-  const entries = [...round.entries].sort((a, b) => a.rank - b.rank);
   // Only a scored round has a winner to spotlight; unscored rounds are an equal-weight gallery.
   const scored = round.mode !== "unscored" && !round.unscoredReason;
+  // With no ballots the server still orders by submission time. Show equal places instead.
+  const entries = scored
+    ? [...round.entries].sort((a, b) => a.rank - b.rank)
+    : round.entries.map((entry) => ({ ...entry, rank: 1 }));
   const winners = scored ? entries.filter((entry) => entry.rank === 1).length : 0;
   const featured = entries.slice(0, Math.min(4, entries.length));
   const remaining = entries.slice(4);
@@ -369,7 +372,7 @@ export function GameOver({ room }: { room: RoomSnapshot }) {
   const gallery = useGallery(gameId, round?.roundNumber ?? 0);
   if (view.phase !== "gameOver" || !gameId) return null;
   const currentGame = gameId;
-  const podium = view.standings.filter((row) => row.rank <= 3 && row.total > 0);
+  const podium = view.standings.filter((row) => row.rank <= 3);
   const canStart =
     startPreview &&
     startPreview.connectedPlayers >= MIN_PLAYERS &&

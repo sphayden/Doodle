@@ -204,6 +204,11 @@ async function enter(client: Client, takeover = false) {
         finish("closed");
         return;
       }
+      // A stored token that no longer resumes (server restart, room reaped, or seat gone)
+      // means this game is over for this tab. Don't peek the dead code: every reloading tab
+      // in a NAT party would spend a wrong-code miss and could lock out joins of a new room.
+      finish("ended");
+      return;
     } else {
       const exit = exits[ack.code];
       if (exit) finish(exit, exit === "takeover");

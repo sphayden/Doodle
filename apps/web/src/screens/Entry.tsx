@@ -174,6 +174,11 @@ const exitCopy: Record<Exit, { id: string; title: string; detail: string }> = {
     detail: "This seat is active in another tab. You can move it here.",
   },
   updated: { id: ids.updated, title: "Doodle was updated", detail: "Reload to get the latest version." },
+  ended: {
+    id: ids.closed,
+    title: "That game ended",
+    detail: "This room is no longer open. Join another game or create a new one.",
+  },
 };
 
 export function ExitScreen({ exit }: { exit: Exit }) {
@@ -195,14 +200,24 @@ export function ExitScreen({ exit }: { exit: Exit }) {
             Try again
           </button>
         )}
+        {exit === "ended" && (
+          <>
+            <button className="primary" onClick={() => navigate("/", { roomCode: code ?? undefined })}>
+              Join a game
+            </button>
+            <button onClick={() => navigate("/")}>Create a game</button>
+          </>
+        )}
         {exit === "updated" && (
           <button data-testid={ids.reload} onClick={() => location.reload()}>
             Reload
           </button>
         )}
-        <button data-testid={ids.backHome} onClick={() => navigate("/", { roomCode: code ?? undefined })}>
-          Back home
-        </button>
+        {exit !== "ended" && (
+          <button data-testid={ids.backHome} onClick={() => navigate("/", { roomCode: code ?? undefined })}>
+            Back home
+          </button>
+        )}
       </div>
     </section>
   );

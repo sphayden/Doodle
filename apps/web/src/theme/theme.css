@@ -1712,6 +1712,93 @@ legend {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* layout-final: voting left column (C) */
+[data-layout="wide"] .voting-stage {
+  --spot-height: calc(100dvh - var(--header-height) - 2 * var(--stage-pad-block) - 4rem);
+  --wing: 6rem;
+}
+[data-layout="wide"] .voting-stage .stage-frame {
+  width: min(100%, var(--stage-max));
+  grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr);
+  grid-template-rows: auto auto 1fr;
+  grid-template-areas:
+    "brief gallery"
+    "ballot gallery"
+    ". gallery";
+  align-items: start;
+  column-gap: var(--space-4);
+  row-gap: var(--space-3);
+}
+[data-layout="wide"] .voting-stage .voting-brief {
+  grid-area: brief;
+  display: grid;
+  gap: var(--space-3);
+  min-width: 0;
+}
+[data-layout="wide"] .voting-stage .stage-hud {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "word"
+    "clock"
+    "bar"
+    "turnout";
+}
+[data-layout="wide"] .voting-stage .round-clock time {
+  justify-self: start;
+}
+[data-layout="wide"] .voting-stage .hud-turnout {
+  justify-items: start;
+  gap: var(--space-2);
+  padding-block: var(--space-2) 0;
+}
+[data-layout="wide"] .voting-stage .ballot-bar {
+  width: 100%;
+}
+[data-layout="wide"] .voting-stage .voting-gallery {
+  grid-area: gallery;
+  min-width: 0;
+}
+[data-layout="wide"] .voting-stage .spotlight-body {
+  grid-template-columns:
+    minmax(0, calc(max(var(--min-art-height), var(--spot-height)) * 4 / 3))
+    minmax(5rem, var(--wing));
+  grid-template-areas:
+    "spot strip"
+    "spot .";
+  justify-content: center;
+}
+[data-layout="wide"] .voting-stage .filmstrip {
+  grid-auto-rows: max-content;
+  justify-content: stretch;
+  gap: var(--space-1);
+  padding-inline: var(--space-half);
+}
+[data-layout="wide"] .voting-stage .filmstrip .gallery-tile {
+  grid-template-rows: max-content max-content;
+}
+[data-layout="wide"] .voting-stage .filmstrip .gallery-tile[aria-current="true"] {
+  transform: none;
+}
+[data-layout="wide"] .voting-stage .filmstrip .gallery-caption {
+  padding: var(--space-half);
+  font-size: var(--text-label);
+}
+[data-layout="compact"] .voting-stage .voting-brief {
+  display: contents;
+}
+[data-layout="compact"] .voting-stage .voting-round,
+[data-layout="compact"] .voting-stage .voting-instructions {
+  display: none;
+}
+[data-layout="compact"] .voting-stage .ballot-bar {
+  grid-area: auto;
+  margin-block-start: var(--space-1);
+}
+[data-layout="compact"] .voting-stage .spotlight-body {
+  grid-template-areas:
+    "spot"
+    "strip";
+
 /* ── layout-final: the rest of the app in the Stage grid (Doodle) ─────────────
    Home/join, exit states, lobby, word vote, reveal, submitted/watching, dialogs
    and toasts share the stage's width (--stage-max), gutters (--stage-pad-inline)

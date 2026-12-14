@@ -70,133 +70,140 @@ export function Judging({ room }: { room: RoomSnapshot }) {
     if (!ack.ok) setError(errorText(ack.code));
   };
   return (
-    <section className="round-screen stage spotlight" data-testid={ids.judging}>
+    <section className="round-screen stage spotlight voting-stage" data-testid={ids.judging}>
       <div className="stage-frame">
-        <header className="stage-hud">
-          <div className="hud-word">
-            <p className="label">{players ? "Player vote" : "AI judge"}</p>
-            <h1>{view.word}</h1>
-          </div>
-          {players && (
-            <div className="hud-turnout" data-testid={ids.playerJudging}>
-              <Turnout dots={view.votedDots} eligible={view.eligibleCount} />
-            </div>
-          )}
-          {players && room.deadlineAt !== null && (
-            <RoundClock
-              time={time}
-              end={room.deadlineAt}
-              duration={
-                playerVoteDurationMs(cards.length) * (room.settings.relaxedTimers ? RELAXED_SCALE : 1)
-              }
-            />
-          )}
-        </header>
-        {(view.fallbackApplied || view.aiStatus === "fallback") && (
-          <p className="panel status-panel" role="status" data-testid={ids.aiFallback}>
-            {view.fallbackApplied === "players_vote"
-              ? "The AI judge is unavailable. Players vote instead."
-              : "The AI judge is unavailable. This round won’t be scored."}
-          </p>
-        )}
-        {!players && (
-          <p className="panel status-panel" role="status" data-testid={ids.aiJudging}>
-            {view.aiStatus === "retrying" ? (
-              <span data-testid={ids.aiRetrying}>Retrying the AI judge…</span>
-            ) : view.aiStatus === "fallback" ? (
-              "Applying the outage rule…"
-            ) : (
-              "The AI judge is reviewing the drawings…"
-            )}
-          </p>
-        )}
-        {gallery.error && (
-          <p role="alert">
-            {gallery.error}{" "}
-            <button data-testid={ids.retry} onClick={gallery.retry}>
-              Retry gallery
-            </button>
-          </p>
-        )}
-        <div className="spotlight-body">
-          {spotlit && (
-            <figure className="spotlight-stage">
-              <button
-                className="spotlight-open"
-                aria-label={`Open ${spotlit.label}`}
-                onClick={() => setOpened(spotlit.entryId)}
-              >
-                <GalleryImage key={spotlit.entryId} item={spotlit} bare />
-              </button>
-              <figcaption>
-                <span className="spotlight-title">{spotlit.label}</span>
-                {spotlit.pick === "first" && <span className="tag pick-tag">★ 1st</span>}
-                {spotlit.pick === "second" && <span className="tag pick-tag">☆ 2nd</span>}
-                {!players && <span className="spotlight-hint">Browse the drawings while voting closes.</span>}
-              </figcaption>
-            </figure>
-          )}
-          <div className="gallery-grid filmstrip">
-            {cards.map((card) => (
-              <GalleryTile
-                key={card.entryId}
-                item={card}
-                current={card.entryId === spotlit?.entryId}
-                onOpen={() => setOpened(card.entryId)}
-              />
-            ))}
-          </div>
-          {players && (
-            <div className="panel ballot-bar">
-              <p className="spotlight-hint">
-                {canVote
-                  ? "Open a drawing to pick your favourite."
-                  : "Browse the drawings while voting closes."}
+        <div className="voting-brief">
+          <header className="stage-hud">
+            <div className="hud-word">
+              <p className="label">
+                <span className="voting-round">
+                  Round {room.roundNumber} of {room.totalRounds} ·{" "}
+                </span>
+                {players ? "Player vote" : "AI judge"}
               </p>
-              {status === "ineligible" && (
-                <p data-testid={ids.ballotIneligible}>You’re viewing this ballot.</p>
-              )}
-              {status === "reopened" && (
-                <p data-testid={ids.ballotReopened}>Your first pick was removed. Choose another drawing.</p>
-              )}
-              {(canVote || status === "cast") && (
-                <div className="ballot-slots">
-                  <span className="ballot-slot" data-testid={ids.ballotFirstSlot} data-filled={!!first}>
-                    <b>1st</b> {label(first) ?? "Choose a drawing"}
-                  </span>
-                  {view.runnerUp && (
-                    <span className="ballot-slot" data-testid={ids.ballotSecondSlot} data-filled={!!second}>
-                      <b>2nd</b> {label(second) ?? "Optional"}
-                    </span>
-                  )}
-                </div>
-              )}
-              {status === "cast" && (
-                <p data-testid={ids.ballotCast} role="status">
-                  Ballot cast.
-                </p>
-              )}
-              {canVote && pending === "judge:vote" && (
-                <span data-testid={ids.ballotPending}>Casting ballot…</span>
-              )}
-              {error && (
-                <p role="alert" data-testid={ids.error}>
-                  {error}
-                </p>
-              )}
-              {canVote && (
-                <button
-                  className="primary"
-                  data-testid={ids.ballot}
-                  disabled={!first || disabled || !beforeDeadline}
-                  onClick={() => void cast()}
-                >
-                  Cast ballot
-                </button>
-              )}
+              <h1>{view.word}</h1>
             </div>
+            {players && (
+              <div className="hud-turnout" data-testid={ids.playerJudging}>
+                <p className="spotlight-hint voting-instructions">
+                  {canVote
+                    ? `Open a drawing to pick your favourite${view.runnerUp ? " and a runner-up" : ""}.`
+                    : "Browse the drawings while voting closes."}
+                </p>
+                <Turnout dots={view.votedDots} eligible={view.eligibleCount} />
+              </div>
+            )}
+            {players && room.deadlineAt !== null && (
+              <RoundClock
+                time={time}
+                end={room.deadlineAt}
+                duration={
+                  playerVoteDurationMs(cards.length) * (room.settings.relaxedTimers ? RELAXED_SCALE : 1)
+                }
+              />
+            )}
+          </header>
+          {(view.fallbackApplied || view.aiStatus === "fallback") && (
+            <p className="panel status-panel" role="status" data-testid={ids.aiFallback}>
+              {view.fallbackApplied === "players_vote"
+                ? "The AI judge is unavailable. Players vote instead."
+                : "The AI judge is unavailable. This round won’t be scored."}
+            </p>
+          )}
+          {!players && (
+            <p className="panel status-panel" role="status" data-testid={ids.aiJudging}>
+              {view.aiStatus === "retrying" ? (
+                <span data-testid={ids.aiRetrying}>Retrying the AI judge…</span>
+              ) : view.aiStatus === "fallback" ? (
+                "Applying the outage rule…"
+              ) : (
+                "The AI judge is reviewing the drawings…"
+              )}
+            </p>
           )}
         </div>
+        <div className="voting-gallery">
+          {gallery.error && (
+            <p role="alert">
+              {gallery.error}{" "}
+              <button data-testid={ids.retry} onClick={gallery.retry}>
+                Retry gallery
+              </button>
+            </p>
+          )}
+          <div className="spotlight-body">
+            {spotlit && (
+              <figure className="spotlight-stage">
+                <button
+                  className="spotlight-open"
+                  aria-label={`Open ${spotlit.label}`}
+                  onClick={() => setOpened(spotlit.entryId)}
+                >
+                  <GalleryImage key={spotlit.entryId} item={spotlit} bare />
+                </button>
+                <figcaption>
+                  <span className="spotlight-title">{spotlit.label}</span>
+                  {spotlit.pick === "first" && <span className="tag pick-tag">★ 1st</span>}
+                  {spotlit.pick === "second" && <span className="tag pick-tag">☆ 2nd</span>}
+                  {!players && <span className="spotlight-hint">Open a drawing to see it up close.</span>}
+                </figcaption>
+              </figure>
+            )}
+            <div className="gallery-grid filmstrip">
+              {cards.map((card) => (
+                <GalleryTile
+                  key={card.entryId}
+                  item={card}
+                  current={card.entryId === spotlit?.entryId}
+                  onOpen={() => setOpened(card.entryId)}
+                />
+              ))}
+            </div>
+          </div>
+        </div>
+        {players && (
+          <div className="panel ballot-bar">
+            {status === "ineligible" && <p data-testid={ids.ballotIneligible}>You’re viewing this ballot.</p>}
+            {status === "reopened" && (
+              <p data-testid={ids.ballotReopened}>Your first pick was removed. Choose another drawing.</p>
+            )}
+            {(canVote || status === "cast") && (
+              <div className="ballot-slots">
+                <span className="ballot-slot" data-testid={ids.ballotFirstSlot} data-filled={!!first}>
+                  <b>1st</b> {label(first) ?? "Choose a drawing"}
+                </span>
+                {view.runnerUp && (
+                  <span className="ballot-slot" data-testid={ids.ballotSecondSlot} data-filled={!!second}>
+                    <b>2nd</b> {label(second) ?? "Optional"}
+                  </span>
+                )}
+              </div>
+            )}
+            {status === "cast" && (
+              <p data-testid={ids.ballotCast} role="status">
+                Ballot cast.
+              </p>
+            )}
+            {canVote && pending === "judge:vote" && (
+              <span data-testid={ids.ballotPending}>Casting ballot…</span>
+            )}
+            {error && (
+              <p role="alert" data-testid={ids.error}>
+                {error}
+              </p>
+            )}
+            {canVote && (
+              <button
+                className="primary"
+                data-testid={ids.ballot}
+                disabled={!first || disabled || !beforeDeadline}
+                onClick={() => void cast()}
+              >
+                Cast ballot
+              </button>
+            )}
+          </div>
+        )}
       </div>
       {item && (
         <GalleryDialog

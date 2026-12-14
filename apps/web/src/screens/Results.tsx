@@ -27,6 +27,7 @@ function Standings({
   final?: boolean;
   previous?: Standing[];
 }) {
+  const max = Math.max(1, ...rows.map((row) => row.total));
   return (
     <div className="panel score-table" data-testid={ids.standings}>
       <h2>{final ? "Final standings" : "Standings"}</h2>
@@ -64,7 +65,9 @@ function Standings({
                     {row.memberId === memberId ? " (you)" : ""}
                   </th>
                   <td>{row.firstPicks} </td>
-                  <td>{row.total} pts</td>
+                  <td>
+                    <PointScore points={row.total} max={max} />
+                  </td>
                 </tr>
               );
             })}
@@ -75,18 +78,31 @@ function Standings({
   );
 }
 
+/** Points with a bar scaled to the leader, so the standings read at a glance. */
+function PointScore({ points, max }: { points: number; max: number }) {
+  return (
+    <span className="point-score">
+      <strong>{points} pts</strong>
+      <progress aria-hidden="true" value={points} max={max} />
+    </span>
+  );
+}
+
 function RoundGallery({
   room,
   round,
   opened,
   setOpened,
   reveal = 4,
+  compact = false,
 }: {
   room: RoomSnapshot;
   round: RoundResult;
   opened?: string;
   setOpened: (value?: string) => void;
   reveal?: number;
+  /** Game-over summary: every entry in one compact, equal-weight strip. */
+  compact?: boolean;
 }) {
   const entries = [...round.entries].sort((a, b) => a.rank - b.rank);
   // Only a scored round has a winner to spotlight; unscored rounds are an equal-weight gallery.
@@ -97,6 +113,7 @@ function RoundGallery({
   const cards = entries.map((entry) => resultItem(entry, entry.rank === 1 ? round.feedback : undefined));
   const index = cards.findIndex((item) => item.entryId === opened);
   const item = cards[index];
+  const concealed = (index: number) => reveal < 4 && index < featured.length - reveal;
   const renderEntry = (entry: RoundResult["entries"][number], concealed = false) => (
     <article
       hidden={concealed}
@@ -111,13 +128,14 @@ function RoundGallery({
         onOpen={() => setOpened(entry.entryId)}
       />
       <div className="result-score">
-        <strong>
+        <strong className="result-rank">
           {rankText(
             entry.rank,
             entries.some((other) => other !== entry && other.rank === entry.rank),
           )}
         </strong>
-        <strong>{entry.points} pts</strong>
+        <strong className="result-points">{entry.points} pts</strong>
+        <strong className="result-name">{entry.nickname}</strong>
       </div>
       <div className="result-details">
         {entry.blank && <span data-testid={ids.resultBlank}>Blank</span>}
@@ -132,11 +150,25 @@ function RoundGallery({
     </article>
   );
   return (
-    <div className="stack" data-testid={ids.roundGallery}>
-      <div className="result-grid" data-scored={scored} data-tied={winners > 1 || undefined}>
-        {featured.map((entry, index) => renderEntry(entry, reveal < 4 && index < featured.length - reveal))}
-      </div>
-      {reveal === 4 && !!remaining.length && (
+    <div className="stack round-gallery" data-testid={ids.roundGallery}>
+      {compact ? (
+        <div className="result-strip">{entries.map((entry) => renderEntry(entry))}</div>
+      ) : scored ? (
+        // Scored: the winner leads at full size, ranks 2–4 stack beside it as a compact list.
+        <div className="result-lead" data-tied={winners > 1 || undefined}>
+          {renderEntry(featured[0]!, concealed(0))}
+          {featured.length > 1 && (
+            <div className="result-runners">
+              {featured.slice(1).map((entry, index) => renderEntry(entry, concealed(index + 1)))}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="result-grid" data-scored={scored}>
+          {featured.map((entry, index) => renderEntry(entry, concealed(index)))}
+        </div>
+      )}
+      {!compact && reveal === 4 && !!remaining.length && (
         <div className="gallery-grid">{remaining.map((entry) => renderEntry(entry))}</div>
       )}
       {item && (
@@ -214,7 +246,8 @@ export function Results({ room }: { room: RoomSnapshot }) {
           </div>
           {!view.waiting && (
             <p className="hud-next" data-testid={ids.nextRound}>
-              {room.roundNumber === room.totalRounds ? "Final standings" : "Next round"} in {seconds}s
+              {room.roundNumber === room.totalRounds ? "Final standings" : "Next round"} in{" "}
+              <strong>{seconds}s</strong>
             </p>
           )}
         </header>
@@ -333,6 +366,16 @@ export function GameOver({ room }: { room: RoomSnapshot }) {
     if (!ack.ok) updateRoom({ toast: errorText(ack.code === "STALE_ROUND" ? "CONFIRM_REQUIRED" : ack.code) });
   }
 
+  const shared = (row: Standing) => view.standings.some((peer) => peer !== row && peer.rank === row.rank);
+  const leader = Math.max(1, view.standings[0]?.total ?? 0);
+  const renderPlace = (row: Standing) => (
+    <article key={row.memberId} className="panel champion-place" data-rank={row.rank}>
+      <span className="result-rank">{rankText(row.rank, shared(row))}</span>
+      <h2>{row.nickname}</h2>
+      <PointScore points={row.total} max={leader} />
+    </article>
+  );
+
   return (
     <section className="round-screen stage gameover-stage" data-testid={ids.gameOver}>
       <div className="stage-frame">
@@ -351,105 +394,69 @@ export function GameOver({ room }: { room: RoomSnapshot }) {
             </div>
           )}
         </header>
-        {view.noWinner ? (
-          <p className="panel status-panel" data-testid={ids.noWinner}>
-            No winner · This game was unscored.
-          </p>
-        ) : (
-          <div
-            className="podium"
-            data-testid={ids.podium}
-            data-tied={new Set(podium.map((row) => row.rank)).size < podium.length || undefined}
-          >
-            {podium.map((row) => (
-              <article key={row.memberId} className="podium-place" data-rank={row.rank}>
-                <span className="label">
-                  {rankText(
-                    row.rank,
-                    view.standings.some((peer) => peer !== row && peer.rank === row.rank),
-                  )}
-                </span>
-                <h2>{row.nickname}</h2>
-                <p className="podium-points">{row.total} pts</p>
-              </article>
-            ))}
-          </div>
-        )}
-        <div className="gameover-body">
-          <Standings rows={view.standings} memberId={room.you.memberId} final />
-          <div className="panel status-panel stack gameover-actions">
-            {room.you.isHost && !canStart && (
-              <p>Rematch needs two connected players and enough words for the selected rounds.</p>
-            )}
-            {!room.you.isHost && (
-              <p>
-                Waiting for{" "}
-                {room.roster.find((seat) => seat.memberId === room.hostId)?.nickname ?? "the host"}…
-              </p>
-            )}
-            <div className="actions">
-              {room.you.isHost && (
-                <>
-                  <button
-                    className="primary"
-                    data-testid={ids.rematch}
-                    disabled={disabled || !canStart}
-                    onClick={() => {
-                      if (!startPreview) return;
-                      if (startPreview.mode === "unscored") setConfirmation(startPreview);
-                      else void rematch(startPreview, false);
-                    }}
-                  >
-                    Rematch
-                  </button>
-                  <button
-                    data-testid={ids.lobby}
-                    disabled={disabled}
-                    onClick={async () => {
-                      const ack = await roomAction("game:lobby", { gameId });
-                      if (!ack.ok) updateRoom({ toast: errorText(ack.code) });
-                    }}
-                  >
-                    Back to lobby
-                  </button>
-                  <button data-testid={ids.settings} onClick={() => setSettings(true)}>
-                    Edit settings
-                  </button>
-                </>
+        <div className="final-score-grid">
+          {view.noWinner ? (
+            <p className="panel status-panel" data-testid={ids.noWinner}>
+              No winner · This game was unscored.
+            </p>
+          ) : (
+            // Champion block on top; the lower places share the row beneath it.
+            <div className="champion-board" data-testid={ids.podium}>
+              {podium.filter((row) => row.rank === 1).map(renderPlace)}
+              {podium.some((row) => row.rank > 1) && (
+                <div className="champion-runners">
+                  {podium.filter((row) => row.rank > 1).map(renderPlace)}
+                </div>
               )}
-              <SwitchToDrawing room={room} disabled={disabled} />
-              <button data-testid={ids.leave} onClick={() => void leaveRoom()}>
-                Leave room
-              </button>
             </div>
+          )}
+          <Standings rows={view.standings} memberId={room.you.memberId} final />
+        </div>
+        <div className="panel status-panel stack gameover-actions">
+          {room.you.isHost && !canStart && (
+            <p>Rematch needs two connected players and enough words for the selected rounds.</p>
+          )}
+          {!room.you.isHost && (
+            <p>
+              Waiting for {room.roster.find((seat) => seat.memberId === room.hostId)?.nickname ?? "the host"}…
+            </p>
+          )}
+          <div className="actions">
+            {room.you.isHost && (
+              <>
+                <button
+                  className="primary"
+                  data-testid={ids.rematch}
+                  disabled={disabled || !canStart}
+                  onClick={() => {
+                    if (!startPreview) return;
+                    if (startPreview.mode === "unscored") setConfirmation(startPreview);
+                    else void rematch(startPreview, false);
+                  }}
+                >
+                  Rematch
+                </button>
+                <button
+                  data-testid={ids.lobby}
+                  disabled={disabled}
+                  onClick={async () => {
+                    const ack = await roomAction("game:lobby", { gameId });
+                    if (!ack.ok) updateRoom({ toast: errorText(ack.code) });
+                  }}
+                >
+                  Back to lobby
+                </button>
+                <button data-testid={ids.settings} onClick={() => setSettings(true)}>
+                  Edit settings
+                </button>
+              </>
+            )}
+            <SwitchToDrawing room={room} disabled={disabled} />
+            <button data-testid={ids.leave} onClick={() => void leaveRoom()}>
+              Leave room
+            </button>
           </div>
         </div>
-        {!!view.bestOfEach.length && (
-          <section className="stack" data-testid={ids.bestOf}>
-            <h2>Best of each player</h2>
-            <div className="gallery-grid">
-              {view.bestOfEach.map((best) => {
-                const entry = view.roundsSummary
-                  .find((summary) => summary.roundNumber === best.roundNumber)
-                  ?.entries.find((row) => row.entryId === best.entryId);
-                if (!entry) return null;
-                return (
-                  <button
-                    key={best.memberId}
-                    className="panel best-card"
-                    data-testid={ids.bestEntry}
-                    onClick={() => {
-                      setSelected(best.roundNumber);
-                      setOpened(best.entryId);
-                    }}
-                  >
-                    {entry.nickname} · Round {best.roundNumber} · {entry.points} pts
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-        )}
         {round && (
           <section className="stack">
             <div className="phase-heading">
@@ -489,7 +496,34 @@ export function GameOver({ room }: { room: RoomSnapshot }) {
               round={round}
               opened={opened}
               setOpened={setOpened}
+              compact
             />
+          </section>
+        )}
+        {!!view.bestOfEach.length && (
+          <section className="stack" data-testid={ids.bestOf}>
+            <h2>Best of each player</h2>
+            <div className="gallery-grid">
+              {view.bestOfEach.map((best) => {
+                const entry = view.roundsSummary
+                  .find((summary) => summary.roundNumber === best.roundNumber)
+                  ?.entries.find((row) => row.entryId === best.entryId);
+                if (!entry) return null;
+                return (
+                  <button
+                    key={best.memberId}
+                    className="panel best-card"
+                    data-testid={ids.bestEntry}
+                    onClick={() => {
+                      setSelected(best.roundNumber);
+                      setOpened(best.entryId);
+                    }}
+                  >
+                    {entry.nickname} · Round {best.roundNumber} · {entry.points} pts
+                  </button>
+                );
+              })}
+            </div>
           </section>
         )}
       </div>

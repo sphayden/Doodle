@@ -1712,6 +1712,279 @@ legend {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
+/* layout-final: results + game over (B, toned) ─────────────────────────
+   Broadcast's scoreboard composition inside Stage's shell: the winner leads
+   at full size with ranks 2–4 as a compact list beside it, standings carry
+   point bars, and game over stands the champion above the lower places.
+   No dark bands: A's HUD heading over an ink rule, A's panels and tokens.
+   Both roots share the voting stage's frame, so all content edges line up. */
+.results-stage,
+.gameover-stage {
+  --results-rail: 24rem;
+  --runner-thumb: 45%;
+  --champion-name: clamp(2.5rem, 4.5vw, 4rem);
+  --result-rank: clamp(1.5rem, 2.4vw, 2.25rem);
+  --result-name: 1.25rem;
+  --lead-name: clamp(1.875rem, 3.2vw, 3rem);
+  --strip-min: 12rem;
+  --score-bar-min: 4.5rem;
+}
+.results-stage .stage-frame,
+.gameover-stage .stage-frame {
+  width: min(100%, var(--stage-max) + 2 * var(--space-8));
+  row-gap: var(--space-3);
+}
+.results-stage .stage-hud,
+.gameover-stage .stage-hud {
+  padding-bottom: var(--space-1);
+  border-bottom: var(--tie-width) solid var(--ink);
+}
+.results-stage .hud-next strong {
+  color: var(--accent);
+}
+.results-stage .results-body,
+.gameover-stage .final-score-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
+  gap: var(--results-gutter);
+  align-items: start;
+}
+.gameover-stage .final-score-grid {
+  align-items: stretch;
+}
+
+/* Rank, name and points: mono rank, serif name, accent for first place. */
+.results-stage .result-rank,
+.gameover-stage .result-rank {
+  font: var(--weight-medium) var(--result-rank) / 1 var(--font-mono);
+}
+.results-stage [data-rank="1"] .result-rank,
+.gameover-stage [data-rank="1"] .result-rank {
+  color: var(--accent);
+}
+.results-stage .result-name,
+.gameover-stage .result-name {
+  display: none;
+}
+
+/* Results, scored: winner + compact runner-up list, bottoms aligned. */
+.result-lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.result-lead .result-card {
+  padding: var(--space-1);
+  animation: rise var(--motion-normal) var(--ease) both;
+}
+.result-lead > .result-card {
+  border-color: var(--accent);
+  box-shadow: var(--sheet-shadow);
+}
+.result-lead .gallery-tile {
+  grid-area: art;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.result-lead .gallery-caption {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.result-lead .result-score {
+  grid-area: score;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
+  gap: var(--space-half) var(--space-1);
+  justify-content: normal;
+  padding: var(--space-1) var(--space-1) 0;
+  border-top: 0;
+}
+.result-lead .result-points {
+  justify-self: end;
+  white-space: nowrap;
+}
+.result-lead .result-name {
+  display: block;
+  grid-column: 1 / -1;
+  font: var(--weight-medium) var(--result-name) / var(--line-heading) var(--font-display);
+  overflow-wrap: anywhere;
+}
+.result-lead > .result-card .result-name {
+  font-size: var(--lead-name);
+}
+.result-lead .result-details {
+  grid-area: details;
+  align-content: start;
+}
+.result-lead .result-details:empty {
+  display: none;
+}
+.result-lead > .result-card:not([hidden]) {
+  display: grid;
+  grid-template-areas: "art" "score" "details";
+  grid-template-rows: auto auto 1fr;
+}
+.result-runners {
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+.result-runners > .result-card:not([hidden]) {
+  display: grid;
+  grid-template:
+    "art score" auto
+    "art details" 1fr
+    / var(--runner-thumb) minmax(0, 1fr);
+  align-items: start;
+  column-gap: var(--space-1);
+}
+.result-runners .result-score {
+  padding-top: 0;
+}
+
+/* Standings: points with a bar scaled to the leader; headers never break. */
+.results-stage .score-table thead th,
+.gameover-stage .score-table thead th {
+  white-space: nowrap;
+}
+.point-score {
+  display: grid;
+  gap: var(--space-half);
+  min-width: var(--score-bar-min);
+}
+.point-score strong {
+  font: var(--weight-strong) var(--text-small) / var(--line-body) var(--font-mono);
+  white-space: nowrap;
+}
+.point-score progress {
+  width: 100%;
+  height: var(--space-half);
+  appearance: none;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--rule);
+  overflow: hidden;
+}
+.point-score progress::-webkit-progress-bar {
+  background: var(--rule);
+}
+.point-score progress::-webkit-progress-value {
+  background: var(--accent);
+}
+.point-score progress::-moz-progress-bar {
+  background: var(--accent);
+}
+
+/* Game over: champion block, lower places on the row beneath. */
+.champion-board {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+.champion-runners {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-2);
+}
+.champion-place {
+  display: grid;
+  align-content: start;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-3);
+  border-top: var(--bar-height) solid var(--rule);
+  animation: rise var(--motion-normal) var(--ease) both;
+}
+.champion-place h2 {
+  font-size: var(--text-title);
+  overflow-wrap: anywhere;
+}
+.champion-place[data-rank="1"] {
+  border-top-color: var(--accent);
+  box-shadow: var(--sheet-shadow);
+}
+.champion-place[data-rank="1"] h2 {
+  font-size: var(--champion-name);
+}
+.gameover-stage .gameover-actions .actions {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.gameover-stage .gameover-actions .actions > :not(.primary):nth-child(n) {
+  grid-column: auto;
+}
+
+/* Game over gallery: every entry in one compact strip. */
+.result-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--strip-min)), 1fr));
+  gap: var(--space-2);
+}
+.result-strip .result-card {
+  overflow: hidden;
+}
+.result-strip .gallery-tile {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.result-strip .result-score {
+  border-top: var(--border);
+}
+.result-strip .result-rank {
+  font-size: var(--text-small);
+}
+
+[data-layout="compact"] .results-stage,
+[data-layout="compact"] .gameover-stage {
+  --runner-thumb: 30%;
+  --champion-name: 2.25rem;
+  --result-rank: 1.375rem;
+  --lead-name: 2rem;
+  --result-name: 1.125rem;
+}
+[data-layout="compact"] .results-stage .results-body,
+[data-layout="compact"] .gameover-stage .final-score-grid {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-3);
+}
+[data-layout="compact"] .result-lead {
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-1);
+}
+/* Undo Stage's phone runner trims: the list rows have room for pick counts. */
+[data-layout="compact"] .results-stage .result-runners .result-card .result-picks {
+  display: inline;
+}
+[data-layout="compact"] .results-stage .result-runners .result-card .result-details:not(:empty) {
+  display: flex;
+}
+[data-layout="compact"] .champion-place {
+  padding: var(--space-1) var(--space-2);
+}
+[data-layout="compact"] .champion-runners {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+[data-layout="compact"] .champion-runners h2 {
+  font-size: var(--result-name);
+}
+[data-layout="compact"] .gameover-stage .gameover-actions .actions {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-layout="compact"] .result-strip {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+.gameover-stage .phase-heading select {
+  min-height: var(--tap);
+  font: inherit;
+}
+
 /* layout-final: voting left column (C) */
 [data-layout="wide"] .voting-stage {
   --spot-height: calc(100dvh - var(--header-height) - 2 * var(--stage-pad-block) - 4rem);

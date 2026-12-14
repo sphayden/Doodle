@@ -110,80 +110,84 @@ export function Judging({ room }: { room: RoomSnapshot }) {
             </button>
           </p>
         )}
-        {spotlit && (
-          <figure className="spotlight-stage">
-            <button
-              className="spotlight-open"
-              aria-label={`Open ${spotlit.label}`}
-              onClick={() => setOpened(spotlit.entryId)}
-            >
-              <GalleryImage key={spotlit.entryId} item={spotlit} bare />
-            </button>
-            <figcaption>
-              <span className="spotlight-title">{spotlit.label}</span>
-              {spotlit.pick === "first" && <span className="tag pick-tag">★ 1st</span>}
-              {spotlit.pick === "second" && <span className="tag pick-tag">☆ 2nd</span>}
-              <span className="spotlight-hint">
-                {canVote
-                  ? "Open a drawing to pick your favourite."
-                  : "Browse the drawings while voting closes."}
-              </span>
-            </figcaption>
-          </figure>
-        )}
-        <div className="gallery-grid filmstrip">
-          {cards.map((card) => (
-            <GalleryTile
-              key={card.entryId}
-              item={card}
-              current={card.entryId === spotlit?.entryId}
-              onOpen={() => setOpened(card.entryId)}
-            />
-          ))}
-        </div>
-        {players && (
-          <div className="panel ballot-bar">
-            {status === "ineligible" && <p data-testid={ids.ballotIneligible}>You’re viewing this ballot.</p>}
-            {status === "reopened" && (
-              <p data-testid={ids.ballotReopened}>Your first pick was removed. Choose another drawing.</p>
-            )}
-            {(canVote || status === "cast") && (
-              <div className="ballot-slots">
-                <span className="ballot-slot" data-testid={ids.ballotFirstSlot} data-filled={!!first}>
-                  <b>1st</b> {label(first) ?? "Choose a drawing"}
-                </span>
-                {view.runnerUp && (
-                  <span className="ballot-slot" data-testid={ids.ballotSecondSlot} data-filled={!!second}>
-                    <b>2nd</b> {label(second) ?? "Optional"}
-                  </span>
-                )}
-              </div>
-            )}
-            {status === "cast" && (
-              <p data-testid={ids.ballotCast} role="status">
-                Ballot cast.
-              </p>
-            )}
-            {canVote && pending === "judge:vote" && (
-              <span data-testid={ids.ballotPending}>Casting ballot…</span>
-            )}
-            {error && (
-              <p role="alert" data-testid={ids.error}>
-                {error}
-              </p>
-            )}
-            {canVote && (
+        <div className="spotlight-body">
+          {spotlit && (
+            <figure className="spotlight-stage">
               <button
-                className="primary"
-                data-testid={ids.ballot}
-                disabled={!first || disabled || !beforeDeadline}
-                onClick={() => void cast()}
+                className="spotlight-open"
+                aria-label={`Open ${spotlit.label}`}
+                onClick={() => setOpened(spotlit.entryId)}
               >
-                Cast ballot
+                <GalleryImage key={spotlit.entryId} item={spotlit} bare />
               </button>
-            )}
+              <figcaption>
+                <span className="spotlight-title">{spotlit.label}</span>
+                {spotlit.pick === "first" && <span className="tag pick-tag">★ 1st</span>}
+                {spotlit.pick === "second" && <span className="tag pick-tag">☆ 2nd</span>}
+                <span className="spotlight-hint">
+                  {canVote
+                    ? "Open a drawing to pick your favourite."
+                    : "Browse the drawings while voting closes."}
+                </span>
+              </figcaption>
+            </figure>
+          )}
+          <div className="gallery-grid filmstrip">
+            {cards.map((card) => (
+              <GalleryTile
+                key={card.entryId}
+                item={card}
+                current={card.entryId === spotlit?.entryId}
+                onOpen={() => setOpened(card.entryId)}
+              />
+            ))}
           </div>
-        )}
+          {players && (
+            <div className="panel ballot-bar">
+              {status === "ineligible" && (
+                <p data-testid={ids.ballotIneligible}>You’re viewing this ballot.</p>
+              )}
+              {status === "reopened" && (
+                <p data-testid={ids.ballotReopened}>Your first pick was removed. Choose another drawing.</p>
+              )}
+              {(canVote || status === "cast") && (
+                <div className="ballot-slots">
+                  <span className="ballot-slot" data-testid={ids.ballotFirstSlot} data-filled={!!first}>
+                    <b>1st</b> {label(first) ?? "Choose a drawing"}
+                  </span>
+                  {view.runnerUp && (
+                    <span className="ballot-slot" data-testid={ids.ballotSecondSlot} data-filled={!!second}>
+                      <b>2nd</b> {label(second) ?? "Optional"}
+                    </span>
+                  )}
+                </div>
+              )}
+              {status === "cast" && (
+                <p data-testid={ids.ballotCast} role="status">
+                  Ballot cast.
+                </p>
+              )}
+              {canVote && pending === "judge:vote" && (
+                <span data-testid={ids.ballotPending}>Casting ballot…</span>
+              )}
+              {error && (
+                <p role="alert" data-testid={ids.error}>
+                  {error}
+                </p>
+              )}
+              {canVote && (
+                <button
+                  className="primary"
+                  data-testid={ids.ballot}
+                  disabled={!first || disabled || !beforeDeadline}
+                  onClick={() => void cast()}
+                >
+                  Cast ballot
+                </button>
+              )}
+            </div>
+          )}
+        </div>
       </div>
       {item && (
         <GalleryDialog

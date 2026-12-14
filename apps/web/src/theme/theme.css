@@ -2236,12 +2236,12 @@ legend {
   justify-items: start;
 }
 
-/* Connection lost / reconnecting: a centred paper card just under the top bar, not a full-width strip. */
+/* Connection lost / reconnecting: a centred paper card at the bottom of the stage, not a full-width strip. */
 .connection-overlay {
   display: grid;
   justify-items: center;
-  align-content: start;
-  padding-top: calc(var(--header-height) + var(--space-2));
+  align-content: end;
+  padding-bottom: var(--space-3);
 }
 .connection-banner {
   display: flex;

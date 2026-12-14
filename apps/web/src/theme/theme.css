@@ -1798,6 +1798,7 @@ legend {
   grid-template-areas:
     "spot"
     "strip";
+}
 
 /* ── layout-final: the rest of the app in the Stage grid (Doodle) ─────────────
    Home/join, exit states, lobby, word vote, reveal, submitted/watching, dialogs

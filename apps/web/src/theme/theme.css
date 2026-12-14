@@ -2381,3 +2381,36 @@ legend {
 [data-layout="compact"] .topbar {
   padding-inline: var(--space-2);
 }
+
+/* ── layout-final: checkpoint fixes (Doodle) ─────────────────────────────── */
+/* Phone: the connection card floats over the upper canvas, clear of the top bar, HUD, dock and Submit. */
+[data-layout="compact"] .connection-overlay {
+  padding-top: 34dvh;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Short landscape: runner score column is narrow, so rank and points stack instead of colliding. */
+  .results-stage .result-runners .result-score {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+  }
+  .results-stage .result-runners .result-points {
+    justify-self: start;
+  }
+  /* Short landscape lobby: fit the host's Start game and Leave room into the 390px-tall viewport. */
+  .lobby {
+    padding-block: var(--space-1);
+  }
+  .lobby .room-code {
+    font-size: clamp(2rem, 11vh, 3rem);
+  }
+  .lobby .invite {
+    margin-block: var(--space-half);
+  }
+  .lobby .roster-title {
+    margin-block: var(--space-half) 0;
+    padding-top: var(--space-half);
+  }
+  .lobby-side .panel {
+    padding: var(--space-1) var(--space-2);
+  }
+}

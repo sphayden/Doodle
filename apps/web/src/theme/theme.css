@@ -2235,3 +2235,18 @@ legend {
 [data-layout="compact"] .word-stage .hud-turnout {
   justify-items: start;
 }
+
+/* Connection lost / reconnecting: a centred paper card just under the top bar, not a full-width strip. */
+.connection-overlay {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-top: calc(var(--header-height) + var(--space-2));
+}
+.connection-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--tap);
+  border-bottom: var(--border);
+}

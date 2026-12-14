@@ -22,15 +22,18 @@ export class TokenBucket {
   }
 
   get available(): number {
-    this.refill();
-    return this.tokens;
+    return this.tokensAt(this.now());
   }
 
   private refill(): void {
     const t = this.now();
-    const elapsed = Math.max(0, t - this.last) / 1000;
+    this.tokens = this.tokensAt(t);
     this.last = Math.max(t, this.last);
-    this.tokens = Math.min(this.capacity, this.tokens + elapsed * this.refillPerSec);
+  }
+
+  private tokensAt(time: number): number {
+    const elapsed = Math.max(0, time - this.last) / 1000;
+    return Math.min(this.capacity, this.tokens + elapsed * this.refillPerSec);
   }
 }
 
@@ -44,6 +47,10 @@ export class KeyedRateLimiter {
     private readonly now: () => number = Date.now,
     private readonly maxKeys = 10_000,
   ) {}
+
+  hasToken(key: string): boolean {
+    return (this.buckets.get(key)?.available ?? this.capacity) >= 1;
+  }
 
   take(key: string, cost = 1): boolean {
     let b = this.buckets.get(key);

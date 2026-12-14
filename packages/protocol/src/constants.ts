@@ -72,18 +72,26 @@ export const LIMITS = {
   maxPayloadBytes: 64 * 1024,
 } as const;
 
-/** Rate limits per socket (token buckets). Strokes get their own, larger budget. */
+/** Token buckets for socket traffic and per-IP room operations. */
 export const RATE_LIMITS = {
   general: { capacity: 20, refillPerSec: 10 },
   strokes: { capacity: 80, refillPerSec: 40 },
   /** Room creation per IP address. */
   createPerIp: { capacity: 5, refillPerSec: 1 / 12 },
+  /** Room previews per IP, with burst capacity for parties sharing an address. */
+  peekPerIp: { capacity: 60, refillPerSec: 1 },
+  // 31^4 = 923,521 codes. At the default MAX_ROOMS of 500, a uniform guess
+  // hits with probability 500 / 923,521 (~0.054%), or ~1,847 guesses per hit.
+  // At 120 guesses/hour after the burst, that is ~15.4 hours per hit at the miss rate.
+  missPerIp: { capacity: 10, refillPerSec: 1 / 30 },
 } as const;
 
 export type RateLimitConfig = {
   general: { capacity: number; refillPerSec: number };
   strokes: { capacity: number; refillPerSec: number };
   createPerIp: { capacity: number; refillPerSec: number };
+  peekPerIp: { capacity: number; refillPerSec: number };
+  missPerIp: { capacity: number; refillPerSec: number };
 };
 
 /**

@@ -29,7 +29,9 @@ pnpm test:e2e
 
 To use installed Chrome and a separate port, run `PW_SYSTEM_CHROME=1 E2E_PORT=4537 pnpm test:e2e`. `PW_CHROME_PATH` overrides the default `/usr/bin/google-chrome`. Set `SHOTS_DIR` to enable the screenshot capture harness. Playwright covers journeys such as two tabs playing a full game, watching, reloading, returning to the lobby and drawing by touch. Vitest covers rules and edge cases.
 
-The Playwright server sets `NODE_ENV=test` and `DOODLE_CREATE_PER_IP_CAPACITY=500`. The override raises the burst capacity of the shared create/peek bucket for runs from one address. Production rejects it, including with `DOODLE_ALLOW_TEST_TIMERS=1`.
+The Playwright server sets `NODE_ENV=test` and `DOODLE_CREATE_PER_IP_CAPACITY=500`. The override raises the burst capacity of the room creation bucket for runs from one address. Production rejects it, including with `DOODLE_ALLOW_TEST_TIMERS=1`.
+
+Room creation allows a burst of five per IP and refills one token every 12 seconds. Room previews have a separate burst of 60 per IP and refill one token per second so parties sharing an address can join by code. Unknown or malformed codes on preview and join share a per-IP budget of 10 misses that refills one token every 30 seconds. Exhausting it blocks preview and join, even for valid codes, until a token refills. Session resume is exempt: it answers `INVALID_TOKEN` for a missing room and a wrong token alike, so it reveals nothing about codes, and reconnects after a restart or a housemate's typos must not be blocked. IPv6 addresses share these budgets within a /64.
 
 ## Configuration and decisions
 

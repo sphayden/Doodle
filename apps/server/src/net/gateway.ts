@@ -1,5 +1,11 @@
 import { isIP } from "node:net";
-import { COMMAND_NAMES, PROTOCOL_VERSION, RATE_LIMITS, commandSchemas } from "@doodle/protocol";
+import {
+  COMMAND_NAMES,
+  PROTOCOL_VERSION,
+  RATE_LIMITS,
+  RoomCodeSchema,
+  commandSchemas,
+} from "@doodle/protocol";
 import type {
   AckError,
   RateLimitConfig,
@@ -40,7 +46,9 @@ export function gateway(
   limits: RateLimitConfig = RATE_LIMITS,
 ) {
   const now = () => clock.now();
-  const keyed = new KeyedRateLimiter(limits.createPerIp.capacity, limits.createPerIp.refillPerSec, now);
+  const creates = new KeyedRateLimiter(limits.createPerIp.capacity, limits.createPerIp.refillPerSec, now);
+  const peeks = new KeyedRateLimiter(limits.peekPerIp.capacity, limits.peekPerIp.refillPerSec, now);
+  const misses = new KeyedRateLimiter(limits.missPerIp.capacity, limits.missPerIp.refillPerSec, now);
   io.on("connection", (socket) => {
     socket.data.sendBudget = trackSendBudget(socket);
     const clientIp = ip(socket, trustProxy);
@@ -75,18 +83,23 @@ export function gateway(
           respond(invalid);
           return;
         }
-        if (args.length !== 1) {
-          respond(invalid);
-          return;
-        }
         const command = name as CommandName;
-        if ((command === "room:create" || command === "room:peek") && !keyed.take(limiterKey)) {
+        // Peek and join reveal whether a code exists. Resume does not (a missing room and a wrong
+        // token both answer INVALID_TOKEN), so reconnects never spend or wait on the miss budget.
+        const looksUpCode = command === "room:peek" || command === "room:join";
+        if (
+          (command === "room:create" && args.length === 1 && !creates.take(limiterKey)) ||
+          (command === "room:peek" && !peeks.take(limiterKey)) ||
+          (looksUpCode && !misses.hasToken(limiterKey))
+        ) {
           respond(limited);
           return;
         }
-        const parsed = commandSchemas[command].safeParse(args[0]);
-        if (!parsed.success) {
-          respond(invalid);
+        const parsed = args.length === 1 ? commandSchemas[command].safeParse(args[0]) : undefined;
+        if (!parsed?.success) {
+          const payload = args[0] as { roomCode?: unknown } | null | undefined;
+          const malformedCode = looksUpCode && !RoomCodeSchema.safeParse(payload?.roomCode).success;
+          respond(malformedCode && !misses.take(limiterKey) ? limited : invalid);
           return;
         }
         const data = parsed.data;
@@ -95,7 +108,8 @@ export function gateway(
           return;
         }
         if (command === "room:peek") {
-          respond(rooms.peek((data as ParsedCommand<"room:peek">).roomCode));
+          const peek = rooms.peek((data as ParsedCommand<"room:peek">).roomCode);
+          respond(!peek.exists && !misses.take(limiterKey) ? limited : peek);
         } else if (command === "room:create" || command === "room:join" || command === "session:resume") {
           if (socket.data.binding) {
             respond({ ok: false, code: "ALREADY_IN_ROOM" } satisfies AckError);
@@ -118,7 +132,11 @@ export function gateway(
             const join = data as ParsedCommand<"room:join">;
             const room = rooms.rooms.get(join.roomCode);
             if (!room) {
-              respond({ ok: false, code: "ROOM_NOT_FOUND" } satisfies AckError);
+              respond(
+                misses.take(limiterKey)
+                  ? ({ ok: false, code: "ROOM_NOT_FOUND" } satisfies AckError)
+                  : limited,
+              );
               return;
             }
             room.join(socket, join.nickname, join.role ?? "player", respond);

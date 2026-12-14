@@ -19,7 +19,7 @@ const envSchema = z.object({
   DOODLE_FRAME_INTERVAL_MS: integer(1, 60_000).optional(),
   MOCK_JUDGE_DELAY_MS: integer(0, 60_000).optional(),
   MOCK_JUDGE_SEED: z.string().max(128).default("doodle"),
-  /** Test override: room:create / room:peek bucket size per IP (e2e opens many rooms from 127.0.0.1). */
+  /** Test override: room:create bucket size per IP (e2e opens many rooms from 127.0.0.1). */
   DOODLE_CREATE_PER_IP_CAPACITY: integer(1, 10_000).optional(),
   MOCK_JUDGE_FAIL: z
     .string()

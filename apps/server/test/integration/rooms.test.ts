@@ -240,37 +240,82 @@ describe("session and input boundaries", () => {
     await x.draw(b, roundId);
   });
 
-  it("shares one per-IP bucket between room:create and room:peek, sized by the test override", async () => {
-    const x = (h = await harness({ DOODLE_CREATE_PER_IP_CAPACITY: "7" }));
-    // Every socket here shares 127.0.0.1; a seat can create only once, so creates use fresh sockets.
-    for (let i = 0; i < 7; i++) {
-      const peer = await x.connect();
-      const ack =
-        i % 2 === 0
-          ? await peer.send("room:create", { v: PROTOCOL_VERSION, nickname: `Host${i}` })
-          : await peer.send("room:peek", { roomCode: "ABCD" });
-      expect(ack.ok).toBe(true);
-    }
-    const peer = await x.connect();
-    expect(await peer.send("room:peek", { roomCode: "ABCD" })).toMatchObject({ code: "RATE_LIMITED" });
-    const other = await x.connect();
-    expect(await other.send("room:create", { v: PROTOCOL_VERSION, nickname: "Again" })).toMatchObject({
+  it("lets ten clients from one IP peek and join after five creations fill the create bucket", async () => {
+    const x = (h = await harness());
+    const owner = await x.connect();
+    const { roomCode } = await x.create(owner);
+    for (let i = 1; i < 5; i++) await x.create(await x.connect());
+
+    const clients = await Promise.all(Array.from({ length: 10 }, () => x.connect()));
+    expect(await clients[0]!.send("room:create", { v: PROTOCOL_VERSION, nickname: "Again" })).toEqual({
+      ok: false,
       code: "RATE_LIMITED",
     });
+    for (const [i, client] of clients.entries()) {
+      for (let preview = 0; preview < 6; preview++) {
+        expect(await client.send("room:peek", { roomCode })).toMatchObject({ ok: true, exists: true });
+      }
+      await x.join(client, roomCode, `Guest${i}`);
+    }
+    await x.until(() => owner.snapshot.roster.length).toBe(11);
+    expect(await owner.send("room:peek", { roomCode })).toEqual({ ok: false, code: "RATE_LIMITED" });
+    x.advance(1000);
+    expect(await owner.send("room:peek", { roomCode })).toMatchObject({ ok: true, exists: true });
+  });
+
+  it("blocks code lookups after ten misses from an IPv6 /64 and refills after 30 seconds", async () => {
+    const x = (h = await harness({ TRUST_PROXY: "1" }));
+    const peer = await x.connect({ "X-Forwarded-For": "2001:db8:1:2::1" });
+    const sameSubnet = await x.connect({ "X-Forwarded-For": "2001:db8:1:2::2" });
+    const otherSubnet = await x.connect({ "X-Forwarded-For": "2001:db8:1:3::1" });
+    const host = await x.create(await x.connect());
+    const unknown = host.roomCode === "ABCD" ? "ABCE" : "ABCD";
+    const joining = { v: PROTOCOL_VERSION, nickname: "Guest" };
+
+    // Resume never reveals whether a code exists, so it spends no misses.
+    expect(await x.resume(peer, { ...host, roomCode: unknown })).toMatchObject({ code: "INVALID_TOKEN" });
+    expect(await x.resume(peer, { ...host, roomCode: "?" })).toMatchObject({ code: "INVALID_PAYLOAD" });
+    for (let i = 0; i < 7; i++) {
+      expect(await peer.send("room:peek", { roomCode: unknown })).toMatchObject({ ok: true, exists: false });
+    }
+    expect(await peer.send("room:join", { ...joining, roomCode: unknown })).toMatchObject({
+      code: "ROOM_NOT_FOUND",
+    });
+    expect(await peer.raw("room:peek", { roomCode: "?" })).toMatchObject({ code: "INVALID_PAYLOAD" });
+    expect(await peer.raw("room:join", { ...joining, roomCode: "?" })).toMatchObject({
+      code: "INVALID_PAYLOAD",
+    });
+
+    const valid = { roomCode: host.roomCode };
+    expect(await sameSubnet.send("room:peek", valid)).toMatchObject({ code: "RATE_LIMITED" });
+    expect(await sameSubnet.send("room:join", { ...joining, ...valid })).toMatchObject({
+      code: "RATE_LIMITED",
+    });
+    expect(await x.resume(sameSubnet, host, { takeover: true })).toMatchObject({ ok: true });
+    expect(await otherSubnet.send("room:peek", valid)).toMatchObject({ ok: true, exists: true });
+
+    x.advance(29_999);
+    expect(await sameSubnet.send("room:peek", valid)).toMatchObject({ code: "RATE_LIMITED" });
+    x.advance(30_000);
+    expect(await sameSubnet.send("room:peek", valid)).toMatchObject({ ok: true, exists: true });
+    expect(await sameSubnet.send("room:peek", { roomCode: unknown })).toMatchObject({ exists: false });
+    expect(await sameSubnet.send("room:peek", valid)).toMatchObject({ code: "RATE_LIMITED" });
   });
 
   it("uses the configured proxy hop without accepting malformed or short chains as rate-limit keys", async () => {
     const x = (h = await harness({ TRUST_PROXY: "2" }));
-    const peek = { roomCode: "ABCD" };
+    const peek = { roomCode: "?" };
     const direct = await x.connect();
-    for (let i = 0; i < 5; i++) expect((await direct.send("room:peek", peek)).ok).toBe(true);
+    for (let i = 0; i < 10; i++) {
+      expect(await direct.send("room:peek", peek)).toMatchObject({ code: "INVALID_PAYLOAD" });
+    }
 
     for (const forwarded of ["192.0.2.1", "garbage, 192.0.2.2", "192.0.2.1, , 192.0.2.2"]) {
       const peer = await x.connect({ "X-Forwarded-For": forwarded });
       expect(await peer.send("room:peek", peek)).toMatchObject({ code: "RATE_LIMITED" });
     }
     const proxied = await x.connect({ "X-Forwarded-For": "192.0.2.1, 192.0.2.2" });
-    expect((await proxied.send("room:peek", peek)).ok).toBe(true);
+    expect(await proxied.send("room:peek", peek)).toMatchObject({ code: "INVALID_PAYLOAD" });
   });
 
   it("continues enforcing the transport budget after a socket leaves its room", async () => {
@@ -293,7 +338,7 @@ describe("session and input boundaries", () => {
     for (const name of COMMAND_NAMES) {
       x.clock.advance(12_000);
       for (const input of [undefined, null, 5, "bad", [], JSON.parse('{"__proto__":{"x":1}}')]) {
-        x.clock.advance(12_000);
+        x.clock.advance(30_000); // refills one create and one miss token
         expect(await peer.raw(name, input)).toMatchObject({ code: "INVALID_PAYLOAD" });
       }
       expect(await peer.raw(name, {}, {})).toMatchObject({ code: "INVALID_PAYLOAD" });

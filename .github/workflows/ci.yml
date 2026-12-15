@@ -1,0 +1,102 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: test "pnpm@$(pnpm --version)" = "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check-pins
+      - run: pnpm typecheck
+      - run: pnpm lint
+      - run: >-
+          pnpm exec prettier --check apps packages scripts e2e playwright.config.ts .github renovate.json
+          docker-compose.example.yml eslint.config.js vitest.config.ts prettier.config.js package.json
+          pnpm-workspace.yaml tsconfig.base.json
+      - run: pnpm test
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: blank-parity
+          path: reports/blank-parity.json
+          if-no-files-found: ignore
+      - run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+      - run: test "pnpm@$(pnpm --version)" = "$(node -p 'require("./package.json").packageManager')"
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: pnpm exec playwright install --with-deps chromium
+      - run: pnpm test:e2e
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: playwright-results
+          path: |
+            test-results/
+            playwright-report/
+
+  docker:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build --tag doodle:ci .
+      - name: Smoke test image
+        run: |
+          docker run --detach --name doodle-ci --publish 127.0.0.1:3000:3000 doodle:ci
+          trap 'docker logs doodle-ci; docker rm --force doodle-ci' EXIT
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
+            http://127.0.0.1:3000/healthz | jq -e '.ok == true and .rooms == 0'
+          curl --fail --silent --show-error --dump-header /tmp/doodle-headers \
+            http://127.0.0.1:3000/r/ABCD --output /tmp/doodle-html
+          grep -qi '^content-type: text/html' /tmp/doodle-headers
+          test -s /tmp/doodle-html
+          docker exec -i doodle-ci node --input-type=module <<'JS'
+          import assert from "node:assert/strict";
+          await new Promise((resolve, reject) => {
+            const socket = new WebSocket("ws://127.0.0.1:3000/socket.io/?EIO=4&transport=websocket");
+            const deadline = setTimeout(() => reject(new Error("Socket.IO handshake timed out")), 5000);
+            socket.addEventListener("error", reject);
+            socket.addEventListener("message", ({ data }) => {
+              if (data.startsWith("0")) socket.send("40");
+              if (data.startsWith("40")) {
+                assert.ok(JSON.parse(data.slice(2)).sid);
+                clearTimeout(deadline);
+                socket.close();
+                resolve();
+              }
+            });
+          });
+          JS

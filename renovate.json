@@ -1,0 +1,44 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": ["config:recommended", "helpers:pinGitHubActionDigests"],
+  "rangeStrategy": "pin",
+  "pinDigests": true,
+  "packageRules": [
+    {
+      "matchPackageNames": ["@fontsource/**", "@fontsource-variable/**"],
+      "groupName": "Fontsource"
+    },
+    {
+      "matchPackageNames": ["eslint*", "@eslint/**", "typescript-eslint", "@typescript-eslint/**"],
+      "groupName": "ESLint"
+    },
+    {
+      "matchPackageNames": ["react", "react-dom", "@types/react", "@types/react-dom"],
+      "groupName": "React"
+    },
+    {
+      "matchPackageNames": ["vite", "vite-*", "@vitejs/**"],
+      "groupName": "Vite"
+    },
+    {
+      "matchPackageNames": ["perfect-freehand"],
+      "groupName": "Perfect Freehand"
+    },
+    {
+      "matchPackageNames": ["socket.io", "socket.io-client"],
+      "groupName": "Socket.IO"
+    },
+    {
+      "matchPackageNames": ["zod"],
+      "groupName": "Zod"
+    },
+    {
+      "matchPackageNames": ["typescript"],
+      "allowedVersions": "<6.1"
+    },
+    {
+      "matchPackageNames": ["@types/node", "node"],
+      "allowedVersions": "<25"
+    }
+  ]
+}

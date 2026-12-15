@@ -1,0 +1,14 @@
+.git
+.agents
+.aws
+.codex
+**/node_modules
+**/dist
+**/coverage
+**/test-results
+/reports
+**/playwright-report
+**/*.tsbuildinfo
+**/*.log
+**/.env
+**/.env.*

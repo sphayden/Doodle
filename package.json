@@ -1,37 +1,33 @@
 {
-  "name": "doodle-multiplayer-production",
-  "version": "1.0.0",
-  "description": "Multiplayer drawing game with AI judging - Production deployment",
-  "main": "index.js",
+  "name": "doodle",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.6",
+  "engines": {
+    "node": ">=24.11.0 <25",
+    "pnpm": "10.34.6"
+  },
   "scripts": {
-    "build": "cd doodle-revamp/client && npm ci && npm run build && cd ../.. && cd server && npm ci --production",
-    "start": "node index.js",
-    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
-    "dev:server": "cd server && npm run dev",
-    "dev:client": "cd doodle-revamp/client && npm start",
-    "install:all": "npm run install:server && npm run install:client",
-    "install:server": "cd server && npm install",
-    "install:client": "cd doodle-revamp/client && npm install",
-    "test": "npm run test:server && npm run test:client",
-    "test:server": "cd server && npm test",
-    "test:client": "cd doodle-revamp/client && npm test -- --watchAll=false",
-    "postinstall": "npm run build"
+    "dev": "pnpm -r --parallel --if-present dev",
+    "build": "pnpm -r --if-present build",
+    "typecheck": "pnpm -r --if-present typecheck && tsc -p e2e/tsconfig.json",
+    "lint": "eslint . && node scripts/check-theme.mjs",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:e2e": "playwright test",
+    "check-pins": "node scripts/check-pins.mjs",
+    "bench:fanout": "pnpm --filter @doodle/server bench:fanout"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2"
-  },
-  "engines": {
-    "node": "18.x",
-    "npm": ">=8.0.0"
-  },
-  "keywords": [
-    "multiplayer",
-    "drawing",
-    "game",
-    "socket.io",
-    "react",
-    "nodejs"
-  ],
-  "author": "Doodle Game Team",
-  "license": "MIT"
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "@types/node": "24.19.5",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "prettier": "3.10.2",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vitest": "5.1.2"
+  }
 }

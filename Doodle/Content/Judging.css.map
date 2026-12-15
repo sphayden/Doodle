@@ -1,9 +1,0 @@
-{
-	"version": 3,
-	"file": "Judging.css",
-	"sources": [
-		"Judging.scss"
-	],
-	"mappings": "AAMA,AAAA,WAAW,AAAC,CACR,MAAM,CAAE,KAAM,CACd,KAAK,CAAE,KAAM,CACb,aAAa,CAAE,IAAK,CACvB",
-	"names": []
-}

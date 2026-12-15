@@ -2615,6 +2615,8 @@ legend {
     grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
     column-gap: var(--space-4);
     padding-block: var(--space-2);
+    /* polish3: no extra phone margin on top of the padding, so the join panel ends clear of the fold. */
+    margin-block: 0;
   }
   [data-layout="compact"] .entry-panel,
   [data-layout="compact"] .entry > .rejoin {
@@ -2633,12 +2635,15 @@ legend {
   .results-stage:has(.result-lead[data-tied]) .stage-frame {
     row-gap: var(--space-1);
   }
-  .results-stage .result-lead[data-tied],
-  .results-stage .result-coleads {
+  /* Share one grid so a lone runner sits beside the third winner. */
+  [data-layout] .results-stage .result-lead[data-tied] {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-1);
   }
-  .results-stage .result-coleads {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .results-stage .result-coleads,
+  .results-stage .result-runners[data-row] {
+    display: contents;
   }
   .results-stage .result-lead[data-tied] .result-card {
     grid-template:
@@ -2665,13 +2670,43 @@ legend {
     justify-content: center;
     padding: 0;
   }
-  [data-layout="compact"] .results-stage .result-lead[data-tied] .result-card {
-    grid-template:
-      "art score" auto
-      "art details" auto
-      / min(38%, 7rem) minmax(0, 1fr);
-  }
-  [data-layout="compact"] .results-stage .result-lead[data-tied] .result-details {
-    justify-content: start;
+  @media (min-width: 640px) {
+    .results-stage:has(.result-lead[data-tied]) {
+      --results-rail: clamp(17rem, 44vw, 24rem);
+      --results-gutter: var(--space-2);
+      --score-bar-min: 3.5rem;
+    }
+    [data-layout="compact"] .results-stage:has(.result-lead[data-tied]) {
+      padding-block: var(--space-half);
+    }
+    [data-layout="compact"] .results-stage:has(.result-lead[data-tied]) .stage-hud {
+      grid-template-columns: minmax(0, 1fr) var(--results-rail);
+      grid-template-areas:
+        "word turnout"
+        "word clock";
+    }
+    [data-layout="compact"] .results-stage:has(.result-lead[data-tied]) .results-body {
+      grid-template-columns: minmax(0, 1fr) var(--results-rail);
+      grid-template-areas: "main side";
+      gap: var(--results-gutter);
+    }
+    .results-stage:has(.result-lead[data-tied]) .results-side {
+      gap: var(--space-1);
+    }
+    .results-stage:has(.result-lead[data-tied]) .score-table {
+      padding: var(--space-1);
+      font-size: var(--text-small);
+    }
+    .results-stage:has(.result-lead[data-tied]) .score-table h2 {
+      font-size: var(--result-name);
+      margin-block-end: var(--space-half);
+    }
+    .results-stage:has(.result-lead[data-tied]) :is(th, td) {
+      padding: 0 var(--space-half);
+    }
+    .results-stage:has(.result-lead[data-tied]) .point-score {
+      gap: 0;
+      padding-block: 2px;
+    }
   }
 }

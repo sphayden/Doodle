@@ -34,3 +34,14 @@ test("reloading mid-drawing resumes the same seat without rejoining", async ({ b
     await closeAll(a.context, b.context);
   }
 });
+
+for (const action of [ids.joinGame, ids.createGame]) {
+  test(`the ended-game ${action} action returns home without the dead code`, async ({ page }) => {
+    await page.addInitScript(() => sessionStorage.setItem("doodle:token:ABCD", "expired-resume-token"));
+    await page.goto("/r/ABCD");
+    await expect(page.getByRole("heading", { name: "That game ended" })).toBeVisible();
+    await byId(page, action).click();
+    await expect(byId(page, ids.landing)).toBeVisible();
+    await expect(byId(page, ids.code)).toHaveValue("");
+  });
+}

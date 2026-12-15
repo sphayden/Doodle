@@ -2409,6 +2409,10 @@ legend {
   padding-top: 34dvh;
 }
 @media (orientation: landscape) and (max-height: 540px) {
+  /* Leave the toast in place during silent reconnect, then give the card priority. */
+  [data-layout="compact"] .connection-overlay ~ .toast {
+    display: none;
+  }
   /* Short landscape: the card sits over the top of the canvas, below the top bar. */
   [data-layout] .connection-overlay {
     padding-top: calc(var(--header-height) + var(--space-2));
@@ -2559,4 +2563,52 @@ legend {
 }
 [data-layout="compact"] .results-stage .result-runners[data-row] .result-points {
   justify-self: center;
+}
+
+/* Short landscape ties: keep drawings beside their scores in both rows. */
+@media (orientation: landscape) and (max-height: 540px) {
+  .results-stage:has(.result-lead[data-tied]) .stage-frame {
+    row-gap: var(--space-1);
+  }
+  .results-stage .result-lead[data-tied],
+  .results-stage .result-coleads {
+    gap: var(--space-1);
+  }
+  .results-stage .result-coleads {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .results-stage .result-lead[data-tied] .result-card {
+    grid-template:
+      "art score" auto
+      "details details" auto
+      / 44% minmax(0, 1fr);
+    align-items: center;
+    column-gap: var(--space-1);
+    padding: var(--space-half);
+  }
+  [data-layout] .results-stage .result-lead[data-tied] .result-score {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    row-gap: 0;
+    padding: 0;
+  }
+  [data-layout] .results-stage .result-lead[data-tied] .result-points {
+    justify-self: start;
+  }
+  .results-stage .result-lead[data-tied] .result-name {
+    font-size: var(--result-name);
+  }
+  .results-stage .result-lead[data-tied] .result-details {
+    justify-content: center;
+    padding: 0;
+  }
+  [data-layout="compact"] .results-stage .result-lead[data-tied] .result-card {
+    grid-template:
+      "art score" auto
+      "art details" auto
+      / min(38%, 7rem) minmax(0, 1fr);
+  }
+  [data-layout="compact"] .results-stage .result-lead[data-tied] .result-details {
+    justify-content: start;
+  }
 }

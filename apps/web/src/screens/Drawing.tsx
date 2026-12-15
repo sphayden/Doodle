@@ -1,6 +1,7 @@
 import { BRUSH_SIZES, hasVisibleMark, PALETTE, TIMERS } from "@doodle/protocol";
 import type { RoomSnapshot, Stroke } from "@doodle/protocol";
 import { memo, useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import type { CSSProperties } from "react";
 import { Surface } from "../canvas/Surface";
 import { useCapture } from "../canvas/capture";
 import { Dialog } from "../components/Dialog";
@@ -12,6 +13,11 @@ import { ids } from "../testids";
 import { LiveGrid } from "./LiveGrid";
 import { RoundClock, useServerTime } from "./RoundClock";
 import { WordReveal } from "./WordVote";
+
+/** Letters in the word's longest run, so a narrow HUD can size the word to fit without breaking it. */
+function longestWord(word: string) {
+  return Math.max(1, ...word.split(/\s+/).map((part) => part.length));
+}
 
 const sizeNames = ["Small", "Medium", "Large"];
 
@@ -276,7 +282,11 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
         <header className="stage-hud">
           <div className="hud-word">
             <p className="label">{room.you.inRound ? "Draw this" : "This round’s word"}</p>
-            <h1 data-testid={ids.chosen} data-long={view.word.length > 14 || undefined}>
+            <h1
+              data-testid={ids.chosen}
+              data-long={view.word.length > 14 || undefined}
+              style={{ "--word-chars": longestWord(view.word) } as CSSProperties}
+            >
               {view.word}
             </h1>
           </div>

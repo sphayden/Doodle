@@ -2587,6 +2587,11 @@ legend {
 [data-layout="wide"] .hud-word > .label:has(> .hud-round:only-child) {
   display: none;
 }
+/* The hidden round label leaves no line, so reserve its height: "Pick a word." then sits level
+   with the drawing HUD's word instead of at the top of the HUD. No text is added. */
+[data-layout="wide"] .word-stage .hud-word {
+  padding-block-start: calc(var(--text-label) * var(--line-body));
+}
 /* Names and words break only when a single word can't fit at all (not mid-word in a narrow column). */
 .result-lead .result-name,
 .hud-word h1,

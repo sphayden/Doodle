@@ -113,12 +113,14 @@ a {
 }
 button,
 input,
+select,
 textarea {
   font: inherit;
   color: inherit;
 }
 button,
 input:not([type="checkbox"]),
+select,
 textarea {
   min-height: var(--control-height);
   border: 1px solid var(--input-rule);
@@ -445,6 +447,11 @@ legend {
   padding: var(--space-1) 0;
   background: var(--paper);
 }
+/* The sticky bar carries the page's grain too, so it reads as page, not a tinted band. */
+:root[data-grain="on"][data-layout="compact"] .lobby-start {
+  background-image: var(--paper-grain);
+  background-attachment: fixed;
+}
 [data-layout="compact"] .sheet {
   inset: auto 0 0;
   width: 100%;
@@ -563,18 +570,23 @@ legend {
   background: var(--ink);
   border-color: var(--ink);
 }
+/* Reveal: left-aligned like every stage HUD; the cards sit square and only the winner is circled. */
 .reveal-panel {
-  text-align: center;
+  text-align: start;
   padding: var(--space-4);
 }
 .reveal-panel .word-cards {
   display: flex;
-  justify-content: center;
+  justify-content: start;
   flex-wrap: wrap;
+  /* Room for the winner's ellipse outline on the first card's left edge. */
+  padding-inline: var(--tie-width);
 }
-.reveal-panel .word-card {
+.reveal-panel .word-card,
+.reveal-panel .word-card:nth-child(even) {
   min-height: var(--control-height);
   padding: var(--space-1) var(--space-2);
+  transform: none;
 }
 .drawing-frozen {
   overflow: hidden;
@@ -699,6 +711,12 @@ legend {
 .score-table,
 .ballot-bar {
   padding: var(--space-2);
+}
+/* Lobby side panels ("Last game", settings) share one inset on wide screens. */
+@media (min-width: 721px) {
+  .lobby-side > .panel {
+    padding: var(--space-3);
+  }
 }
 .gallery-tile {
   display: grid;
@@ -855,8 +873,11 @@ legend {
   max-inline-size: calc(100% - 2 * var(--space-2));
   margin: 0;
 }
+/* Phone: the toast drops just below the top bar, inside the page gutters; the connection card sits lower (34dvh). */
 [data-layout="compact"] .toast {
-  inset: max(var(--space-1), env(safe-area-inset-top)) var(--space-1) auto;
+  inset: calc(var(--header-height) + var(--space-1) + env(safe-area-inset-top, 0px)) var(--stage-pad-inline)
+    auto;
+  max-inline-size: calc(100% - 2 * var(--stage-pad-inline));
   margin-inline: auto;
 }
 .canvas-surface {
@@ -1486,14 +1507,6 @@ legend {
   --spot-height: calc(100dvh - var(--header-height) - 2 * var(--stage-pad-block) - 26rem);
   --winner-width: max(var(--min-art-height), var(--spot-height)) * 4 / 3;
 }
-.results-stage .stage-frame {
-  width: min(100%, var(--winner-width) + var(--results-gutter) + var(--results-rail));
-  row-gap: var(--space-3);
-}
-.gameover-stage .stage-frame {
-  width: min(100%, var(--stage-max) + 2 * var(--space-8));
-  row-gap: var(--space-3);
-}
 .results-stage .stage-hud {
   grid-template-columns: minmax(0, 1fr) var(--results-rail);
   grid-template-areas:
@@ -1543,7 +1556,7 @@ legend {
 .result-grid[data-tied] > .result-card[data-feature] {
   flex-basis: calc(50% - var(--space-1));
 }
-/* Unscored: an equal-weight, rank-free gallery. */
+/* Unscored: an equal-weight gallery. */
 .result-grid[data-scored="false"] {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 12rem), 1fr));
@@ -1731,7 +1744,7 @@ legend {
 }
 .results-stage .stage-frame,
 .gameover-stage .stage-frame {
-  width: min(100%, var(--stage-max) + 2 * var(--space-8));
+  width: min(100%, var(--stage-max));
   row-gap: var(--space-3);
 }
 .results-stage .stage-hud,
@@ -1844,8 +1857,20 @@ legend {
   align-items: start;
   column-gap: var(--space-1);
 }
+/* Runner rows: rank and points share a baseline with a gap instead of colliding in the narrower column. */
 .result-runners .result-score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
   padding-top: 0;
+  column-gap: var(--space-1);
+}
+.result-runners .result-points {
+  justify-self: end;
+  white-space: nowrap;
+}
+.result-runners .result-rank {
+  font-size: min(var(--result-rank), 1.75rem);
 }
 
 /* Standings: points with a bar scaled to the leader; headers never break. */
@@ -1919,9 +1944,10 @@ legend {
 }
 
 /* Game over gallery: every entry in one compact strip. */
+/* Occupied tracks share the full width, so the last card meets the right edge. */
 .result-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--strip-min)), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--strip-min)), 1fr));
   gap: var(--space-2);
 }
 .result-strip .result-card {
@@ -1980,9 +2006,23 @@ legend {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-1);
 }
+/* The round picker reads like the token inputs: same rule, radius, surface and padding, with a drawn caret. */
 .gameover-stage .phase-heading select {
   min-height: var(--tap);
-  font: inherit;
+  appearance: none;
+  padding-inline-end: calc(var(--space-2) + 1.25em);
+  background:
+    linear-gradient(45deg, transparent 50%, var(--ink) 50%) right calc(var(--space-2) + 0.35em) center /
+      0.35em 0.35em no-repeat,
+    linear-gradient(-45deg, transparent 50%, var(--ink) 50%) right var(--space-2) center / 0.35em 0.35em
+      no-repeat,
+    var(--surface);
+  cursor: pointer;
+}
+.gameover-stage .phase-heading label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 /* layout-final: voting left column (C) */
@@ -2252,15 +2292,6 @@ legend {
 }
 
 /* ── layout-final: cross-review fixes (Doodle) ───────────────────────────── */
-/* Results and game over share the 64rem content edges of lobby, word vote, watching and voting. */
-.results-stage .stage-frame,
-.gameover-stage .stage-frame {
-  width: min(100%, var(--stage-max));
-}
-/* Game-over round gallery: occupied tracks share the full width, so the last card meets the right edge. */
-.result-strip {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--strip-min)), 1fr));
-}
 /* Phone voting: a lone 1st slot spans the ballot; the filmstrip starts on the artwork's left edge. */
 [data-layout="compact"] .ballot-slots:not(:has(> :nth-child(2))) {
   grid-template-columns: minmax(0, 1fr);
@@ -2288,6 +2319,9 @@ legend {
   }
   .lobby-side {
     gap: var(--space-1);
+  }
+  [data-layout="wide"] .lobby-side > .last-game {
+    order: 1;
   }
   .dialog:has(> .invite-qr) {
     display: grid;
@@ -2332,20 +2366,6 @@ legend {
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-rows: auto;
 }
-/* Runner rows: rank and points share a baseline with a gap instead of colliding in the narrower column. */
-.result-runners .result-score {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  align-items: baseline;
-  column-gap: var(--space-1);
-}
-.result-runners .result-points {
-  justify-self: end;
-  white-space: nowrap;
-}
-.result-runners .result-rank {
-  font-size: min(var(--result-rank), 1.75rem);
-}
 
 /* Cross-review round 2 (Claude + Codex, settled by Doodle) */
 /* Top bar contents line up with the shared 64rem column; the rule stays full width. */
@@ -2353,6 +2373,7 @@ legend {
   padding-inline: max(var(--stage-pad-inline), calc((100% - var(--stage-max)) / 2));
 }
 /* Results reveal: concealed cards keep their grid slot so nothing reflows as places appear. */
+.result-grid .result-card[hidden],
 .result-lead .result-card[hidden],
 .result-coleads .result-card[hidden],
 .result-runners .result-card[hidden] {
@@ -2386,6 +2407,12 @@ legend {
 /* Phone: the connection card floats over the upper canvas, clear of the top bar, HUD, dock and Submit. */
 [data-layout="compact"] .connection-overlay {
   padding-top: 34dvh;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Short landscape: the card sits over the top of the canvas, below the top bar. */
+  [data-layout] .connection-overlay {
+    padding-top: calc(var(--header-height) + var(--space-2));
+  }
 }
 @media (orientation: landscape) and (max-height: 540px) {
   /* Short landscape: runner score column is narrow, so rank and points stack instead of colliding. */
@@ -2430,9 +2457,6 @@ legend {
     column-gap: var(--space-3);
     align-items: end;
   }
-  [data-layout="wide"] .voting-stage .round-clock {
-    align-self: end;
-  }
   [data-layout="wide"] .voting-stage .hud-turnout {
     padding-block: var(--space-1) 0;
     gap: var(--space-1);
@@ -2442,37 +2466,42 @@ legend {
   }
 
   /* Game over: the host's Rematch sits in a compact row right under the heading. */
-  .gameover-stage .stage-frame {
-    grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
-    column-gap: var(--results-gutter);
-    align-items: start;
-  }
-  .gameover-stage .stage-frame > .stage-hud,
-  .gameover-stage .stage-frame > section,
-  .gameover-stage .gameover-actions {
-    grid-column: 1 / -1;
-  }
-  .gameover-stage .stage-frame > .stage-hud {
+  .gameover-stage .stage-hud {
     order: 0;
   }
   .gameover-stage .gameover-actions {
     order: 1;
     padding: var(--space-1) var(--space-2);
   }
-  .gameover-stage .final-score-grid {
-    display: contents;
-  }
-  .gameover-stage .final-score-grid > * {
+  .gameover-stage .final-score-grid,
+  .gameover-stage .stage-frame > section {
     order: 2;
   }
-  .gameover-stage .stage-frame > section {
+  /* Wide (e.g. 844x390): champion board left, scores right, gallery full width below. */
+  [data-layout="wide"] .gameover-stage .stage-frame {
+    grid-template-columns: minmax(0, 1fr) minmax(0, var(--results-rail));
+    column-gap: var(--results-gutter);
+    align-items: start;
+  }
+  [data-layout="wide"] .gameover-stage .stage-frame > .stage-hud,
+  [data-layout="wide"] .gameover-stage .stage-frame > section,
+  [data-layout="wide"] .gameover-stage .gameover-actions {
+    grid-column: 1 / -1;
+  }
+  [data-layout="wide"] .gameover-stage .final-score-grid {
+    display: contents;
+  }
+  [data-layout="wide"] .gameover-stage .final-score-grid > * {
+    order: 2;
+  }
+  [data-layout="wide"] .gameover-stage .stage-frame > section {
     order: 3;
   }
-  .gameover-stage .final-score-grid > .champion-board,
-  .gameover-stage .final-score-grid > .status-panel {
+  [data-layout="wide"] .gameover-stage .final-score-grid > .champion-board,
+  [data-layout="wide"] .gameover-stage .final-score-grid > .status-panel {
     grid-column: 1;
   }
-  .gameover-stage .final-score-grid > :last-child {
+  [data-layout="wide"] .gameover-stage .final-score-grid > :last-child {
     grid-column: 2;
   }
 
@@ -2480,4 +2509,54 @@ legend {
   [data-layout="wide"] .voting-stage .voting-instructions {
     display: none;
   }
+}
+
+/* ── polish (Claude) ─────────────────────────────────────────────────────── */
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Short landscape: a slim top bar everywhere (as while drawing), so home's join fields and the
+     lobby's Leave room fit in the 375-390px-tall viewport. */
+  .topbar {
+    min-height: calc(var(--tap) + 2 * var(--space-half));
+    padding-block: var(--space-half);
+  }
+  .entry {
+    padding-block: var(--space-3);
+  }
+  .entry-panel {
+    padding: var(--space-2) var(--space-3);
+    gap: var(--space-2);
+  }
+  .entry-panel .stack {
+    gap: var(--space-1);
+  }
+}
+
+/* Phone results with three or more tied winners: co-leads share a two-up grid so the standings stay near. */
+[data-layout="compact"] .result-coleads:has(> .result-card:nth-child(3)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+[data-layout="compact"] .result-coleads:has(> .result-card:nth-child(3)) .result-name {
+  font-size: var(--result-name);
+}
+/* Results and game over: the HUD rule sits at one height on both screens. */
+@media (min-height: 541px) {
+  [data-layout="wide"] .results-stage .stage-hud,
+  [data-layout="wide"] .gameover-stage .stage-hud {
+    min-block-size: calc(var(--hud-height) + var(--space-half));
+    align-content: end;
+  }
+}
+/* Wide: the top bar already says "Round n / m", so the HUD drops its copy. */
+[data-layout="wide"] .hud-round {
+  display: none;
+}
+/* Phone tie: runner cards sit side by side under the co-leads, so rank and points stack instead of overlapping. */
+[data-layout="compact"] .results-stage .result-runners[data-row] .result-score {
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  row-gap: 0;
+}
+[data-layout="compact"] .results-stage .result-runners[data-row] .result-points {
+  justify-self: center;
 }

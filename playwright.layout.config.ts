@@ -26,6 +26,7 @@ export default defineConfig({
     { name: "desktop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } } },
     { name: "phone", use: { ...touch, viewport: { width: 390, height: 844 } } },
     { name: "landscape", use: { ...touch, viewport: { width: 844, height: 390 } } },
+    { name: "landscape-small", use: { ...touch, viewport: { width: 667, height: 375 } } },
   ],
   webServer: {
     command: "node apps/server/dist/main.js",

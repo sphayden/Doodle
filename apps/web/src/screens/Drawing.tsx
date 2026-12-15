@@ -275,7 +275,7 @@ export function Drawing({ room, locked = false }: { room: RoomSnapshot; locked?:
       <div className="stage-frame" data-testid={stateId}>
         <header className="stage-hud">
           <div className="hud-word">
-            <p className="label">Draw this</p>
+            <p className="label">{room.you.inRound ? "Draw this" : "This round’s word"}</p>
             <h1 data-testid={ids.chosen} data-long={view.word.length > 14 || undefined}>
               {view.word}
             </h1>

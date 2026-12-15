@@ -1,7 +1,8 @@
 import type { LastGame, PeekAck, RoomSnapshot, SessionAck, Standing } from "@doodle/protocol";
 import { useSyncExternalStore } from "react";
 
-export type Exit = "full" | "locked" | "missing" | "kicked" | "closed" | "otherTab" | "takeover" | "updated";
+export type Exit =
+  "full" | "locked" | "missing" | "kicked" | "closed" | "otherTab" | "takeover" | "updated" | "ended";
 
 export function lastGameFromSnapshot({ view }: RoomSnapshot) {
   return view.phase === "lobby" ? (view.lastGame ?? null) : null;

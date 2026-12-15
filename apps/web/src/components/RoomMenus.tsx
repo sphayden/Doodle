@@ -89,7 +89,11 @@ export function HostMenu({ room, memberId }: { room: RoomSnapshot; memberId?: st
   const seats = memberId
     ? room.roster.filter((seat) => seat.memberId === memberId && seat.memberId !== room.you.memberId)
     : room.roster;
-  const draws = room.roster.filter((seat) => seat.inRound);
+  // The ✓ count is drawing turnout, so it only shows while drawings are coming in or being judged.
+  const draws =
+    room.view.phase === "drawing" || room.view.phase === "judging"
+      ? room.roster.filter((seat) => seat.inRound)
+      : [];
   const done = draws.filter((seat) => seat.submitted).length;
   const target = seats.find((seat) => seat.memberId === confirm);
   if (!seats.length || (memberId && !room.you.isHost)) return null;
@@ -123,12 +127,10 @@ export function HostMenu({ room, memberId }: { room: RoomSnapshot; memberId?: st
           "⋯"
         ) : (
           <>
-            <span className={draws.length ? "players-wide" : undefined}>Players</span>
-            {draws.length > 0 && (
-              <span className="players-compact">
-                {done}/{draws.length} ✓
-              </span>
-            )}
+            <span className="players-wide">Players</span>
+            <span className="players-compact">
+              {draws.length ? done + "/" + draws.length + " ✓" : "Players"}
+            </span>
           </>
         )}
       </button>

@@ -127,12 +127,10 @@ export function HostMenu({ room, memberId }: { room: RoomSnapshot; memberId?: st
           "⋯"
         ) : (
           <>
-            <span className={draws.length ? "players-wide" : undefined}>Players</span>
-            {draws.length > 0 && (
-              <span className="players-compact">
-                {done}/{draws.length} ✓
-              </span>
-            )}
+            <span className="players-wide">Players</span>
+            <span className="players-compact">
+              {draws.length ? done + "/" + draws.length + " ✓" : "Players"}
+            </span>
           </>
         )}
       </button>

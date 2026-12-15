@@ -75,3 +75,47 @@ it("still peeks a room link opened without a stored session", async () => {
   expect(client.emitWithAck.mock.calls.map((call) => call[0])).toEqual(["room:peek"]);
   expect(getRoom().exit).toBeNull();
 });
+
+it("shows 'that game ended' when a connected tab reconnects after the server restarts", async () => {
+  const { tab, client, getRoom, initRoomClient } = await openTab("token");
+  const { roomSnapshot } = await import("./snapshot");
+  client.emitWithAck
+    .mockResolvedValueOnce({
+      ok: true,
+      roomCode: "ABCD",
+      memberId: "me",
+      nickname: "Ada",
+      resumeToken: "token",
+      bindingProof: "proof",
+      snapshot: roomSnapshot,
+    })
+    .mockResolvedValue({ ok: false, code: "INVALID_TOKEN" });
+  initRoomClient();
+  await vi.waitFor(() => expect(getRoom().session?.memberId).toBe("me"));
+
+  client.disconnect();
+  client.connect();
+  await vi.waitFor(() => expect(getRoom().exit).toBe("ended"));
+  expect(client.emitWithAck.mock.calls.map((call) => call[0])).toEqual(["session:resume", "session:resume"]);
+  expect(getRoom().connection).toBe("idle");
+  expect(getRoom().session).toBeNull();
+  expect(tab.sessionStorage.getItem("doodle:token:ABCD")).toBeNull();
+});
+
+it("still shows 'Room closed' when the server closes the room", async () => {
+  const { client, getRoom, initRoomClient } = await openTab("token");
+  const { roomSnapshot } = await import("./snapshot");
+  client.emitWithAck.mockResolvedValueOnce({
+    ok: true,
+    roomCode: "ABCD",
+    memberId: "me",
+    nickname: "Ada",
+    resumeToken: "token",
+    bindingProof: "proof",
+    snapshot: roomSnapshot,
+  });
+  initRoomClient();
+  await vi.waitFor(() => expect(getRoom().session?.memberId).toBe("me"));
+  client.emit("room:closed", { roomCode: "ABCD" });
+  expect(getRoom().exit).toBe("closed");
+});

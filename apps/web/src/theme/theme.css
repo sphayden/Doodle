@@ -1859,8 +1859,15 @@ legend {
 }
 /* Runner rows: rank and points share a baseline with a gap instead of colliding in the narrower column. */
 .result-runners .result-score {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: baseline;
   padding-top: 0;
   column-gap: var(--space-1);
+}
+.result-runners .result-points {
+  justify-self: end;
+  white-space: nowrap;
 }
 .result-runners .result-rank {
   font-size: min(var(--result-rank), 1.75rem);
@@ -2546,8 +2553,10 @@ legend {
 }
 /* Phone tie: runner cards sit side by side under the co-leads, so rank and points stack instead of overlapping. */
 [data-layout="compact"] .results-stage .result-runners[data-row] .result-score {
-  display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
   row-gap: 0;
+}
+[data-layout="compact"] .results-stage .result-runners[data-row] .result-points {
+  justify-self: center;
 }

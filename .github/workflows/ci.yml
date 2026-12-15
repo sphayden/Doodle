@@ -77,7 +77,7 @@ jobs:
         run: |
           docker run --detach --name doodle-ci --publish 127.0.0.1:3000:3000 doodle:ci
           trap 'docker logs doodle-ci; docker rm --force doodle-ci' EXIT
-          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
+          curl --fail --silent --show-error --retry 20 --retry-all-errors --retry-delay 1 \
             http://127.0.0.1:3000/healthz | jq -e '.ok == true and .rooms == 0'
           curl --fail --silent --show-error --dump-header /tmp/doodle-headers \
             http://127.0.0.1:3000/r/ABCD --output /tmp/doodle-html

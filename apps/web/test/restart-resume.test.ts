@@ -119,3 +119,45 @@ it("still shows 'Room closed' when the server closes the room", async () => {
   client.emit("room:closed", { roomCode: "ABCD" });
   expect(getRoom().exit).toBe("closed");
 });
+
+it("keeps a held notice through reconnect and shows it for four seconds after release", async () => {
+  const { client, getRoom, initRoomClient } = await openTab("token");
+  const { holdToast } = await import("../src/room/roomStore");
+  const { roomSnapshot } = await import("./snapshot");
+  client.emitWithAck.mockResolvedValue({
+    ok: true,
+    roomCode: "ABCD",
+    memberId: "me",
+    nickname: "Ada",
+    resumeToken: "token",
+    bindingProof: "proof",
+    snapshot: roomSnapshot,
+  });
+  initRoomClient();
+  await vi.waitFor(() => expect(getRoom().connection).toBe("online"));
+
+  vi.useFakeTimers();
+  try {
+    client.emit("room:notice", { kind: "host_changed", nickname: "Ada" });
+    client.disconnect();
+    holdToast(true);
+    vi.advanceTimersByTime(6000);
+    expect(getRoom().toast).toBe("Ada is now the host.");
+    client.connect();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(client.emitWithAck.mock.calls.map((call) => call[0])).toEqual([
+      "session:resume",
+      "session:resume",
+    ]);
+    expect(getRoom().connection).toBe("online");
+    expect(getRoom().toast).toBe("Ada is now the host.");
+
+    holdToast(false);
+    vi.advanceTimersByTime(3999);
+    expect(getRoom().toast).toBe("Ada is now the host.");
+    vi.advanceTimersByTime(1);
+    expect(getRoom().toast).toBeNull();
+  } finally {
+    vi.useRealTimers();
+  }
+});

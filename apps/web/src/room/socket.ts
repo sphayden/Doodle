@@ -129,7 +129,10 @@ function snapshot(value: RoomSnapshot, sent?: number) {
   }
 }
 
-function install(ack: SessionAck, sent: number) {
+function install(ack: SessionAck, sent: number, mode: "resume" | "fresh") {
+  const { session } = getRoom();
+  const continuing =
+    mode === "resume" && session?.roomCode === ack.roomCode && session.memberId === ack.memberId;
   credentials = { token: ack.resumeToken, proof: ack.bindingProof };
   saveSession(ack.roomCode, ack.nickname, ack.resumeToken);
   snapshot(ack.snapshot, sent);
@@ -144,7 +147,8 @@ function install(ack: SessionAck, sent: number) {
     session: { roomCode: ack.roomCode, memberId: ack.memberId },
     connection: "online",
     exit: null,
-    toast: null,
+    // Omit toast on reconnect so the store keeps its existing timer or hold.
+    ...(continuing ? {} : { toast: null }),
     peek: null,
     pending: null,
   });
@@ -193,7 +197,7 @@ async function enter(client: Client, takeover = false) {
     });
     if (client !== socket || !client.connected) return;
     if (ack.ok) {
-      install(ack, sent);
+      install(ack, sent, "resume");
       return;
     }
     if (ack.code === "INVALID_TOKEN" || ack.code === "ROOM_NOT_FOUND") {
@@ -397,7 +401,7 @@ export async function joinRoom(nickname: string, code?: string, watching = false
       })
     : await roomAction("room:create", { v: PROTOCOL_VERSION, nickname });
   if (client !== socket) return;
-  if (ack.ok) install(ack, sent);
+  if (ack.ok) install(ack, sent, "fresh");
   else {
     const exit = exits[ack.code];
     if (exit) updateRoom({ exit });

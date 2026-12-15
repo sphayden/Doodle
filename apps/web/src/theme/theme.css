@@ -2544,3 +2544,10 @@ legend {
 [data-layout="wide"] .hud-round {
   display: none;
 }
+/* Phone tie: runner cards sit side by side under the co-leads, so rank and points stack instead of overlapping. */
+[data-layout="compact"] .results-stage .result-runners[data-row] .result-score {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  row-gap: 0;
+}

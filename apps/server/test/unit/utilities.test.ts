@@ -73,6 +73,31 @@ describe("room utilities", () => {
     expect(standings([results], [])[4]).toMatchObject({ memberId: "5", rank: 4 });
   });
 
+  it("shares first place three ways when one voter abstains and drawings share the cutoff", () => {
+    const rows = ["A", "B", "C", "D"].map((name) => ({
+      entryId: name,
+      memberId: name,
+      nickname: name,
+      submittedAt: 100,
+      blank: false,
+      kicked: false,
+      hidden: false,
+    }));
+    const results = tally(rows, [
+      { first: "B", second: "C" },
+      { first: "C", second: "A" },
+      { first: "A", second: "B" },
+    ]);
+    expect(
+      results.map(({ points, firstPicks, secondPicks, rank }) => [points, firstPicks, secondPicks, rank]),
+    ).toEqual([
+      [3, 1, 1, 1],
+      [3, 1, 1, 1],
+      [3, 1, 1, 1],
+      [0, 0, 0, 4],
+    ]);
+  });
+
   it("charges fractional weighted tokens and never evicts debt under key pressure", () => {
     const clock = new FakeScheduler(0);
     const single = new TokenBucket(3, 1, () => clock.now());

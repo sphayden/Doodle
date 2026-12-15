@@ -72,6 +72,8 @@ export const ids = {
   updated: "doodle-updated",
   retry: "retry",
   reload: "reload",
+  joinGame: "join-game",
+  createGame: "create-game",
   backHome: "back-home",
   rejoin: "rejoin-room",
   leave: "leave-room",

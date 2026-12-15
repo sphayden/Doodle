@@ -1,10 +1,11 @@
 import { TIMERS } from "@doodle/protocol";
-import { useEffect, useState } from "react";
-import { bannerState } from "./room/connection";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { bannerState, cardHoldsToast } from "./room/connection";
 import type { RoomState } from "./room/roomStore";
 import { gameInProgress, roomCode, navigate } from "./route";
 import { retry } from "./room/socket";
-import { useRoom } from "./room/roomStore";
+import { holdToast, useRoom } from "./room/roomStore";
+import { cardHidesToast, subscribeCardHidesToast } from "./theme/layout";
 import { ids } from "./testids";
 import { Drawing } from "./screens/Drawing";
 import { WordVote } from "./screens/WordVote";
@@ -35,6 +36,14 @@ function ConnectionBanner({ connection, lostAt }: { connection: RoomState["conne
     return () => clearTimeout(timer);
   }, [lostAt]);
   const state = bannerState(connection, lostAt, time);
+  // The toast is hidden under the card on compact short landscape; hold its timer until the card goes.
+  const hidesToast = useSyncExternalStore(subscribeCardHidesToast, cardHidesToast);
+  const holding = cardHoldsToast(state, hidesToast);
+  useEffect(() => {
+    if (!holding) return;
+    holdToast(true);
+    return () => holdToast(false);
+  }, [holding]);
   if (!state) return null;
   return (
     <div className="connection-overlay">

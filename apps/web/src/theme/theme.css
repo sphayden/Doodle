@@ -2615,6 +2615,8 @@ legend {
     grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
     column-gap: var(--space-4);
     padding-block: var(--space-2);
+    /* polish3: no extra phone margin on top of the padding, so the join panel ends clear of the fold. */
+    margin-block: 0;
   }
   [data-layout="compact"] .entry-panel,
   [data-layout="compact"] .entry > .rejoin {

@@ -202,10 +202,12 @@ export function ExitScreen({ exit }: { exit: Exit }) {
         )}
         {exit === "ended" && (
           <>
-            <button className="primary" onClick={() => navigate("/", { roomCode: code ?? undefined })}>
+            <button className="primary" data-testid={ids.joinGame} onClick={() => navigate("/")}>
               Join a game
             </button>
-            <button onClick={() => navigate("/")}>Create a game</button>
+            <button data-testid={ids.createGame} onClick={() => navigate("/")}>
+              Create a game
+            </button>
           </>
         )}
         {exit === "updated" && (

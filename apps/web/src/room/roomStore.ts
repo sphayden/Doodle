@@ -44,6 +44,8 @@ export function initialRoom(code: string | null): RoomState {
 
 const toastDurationMs = 4000;
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
+// While held (the connection card is covering the toast), the toast's 4 s clock does not run.
+let toastHeld = false;
 let state = initialRoom(null);
 const listeners = new Set<() => void>();
 const subscribe = (listener: () => void) => {
@@ -64,10 +66,23 @@ export function updateRoom(patch: Partial<RoomState>) {
   }
   if (patch.toast !== undefined) {
     clearTimeout(toastTimer);
-    if (patch.toast) toastTimer = setTimeout(() => updateRoom({ toast: null }), toastDurationMs);
+    if (patch.toast && !toastHeld) startToastTimer();
   }
   state = { ...state, ...patch };
   for (const listener of listeners) listener();
+}
+
+function startToastTimer() {
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => updateRoom({ toast: null }), toastDurationMs);
+}
+
+/** Pause the toast while something hides it; on release a pending toast gets its full time again. */
+export function holdToast(held: boolean) {
+  if (held === toastHeld) return;
+  toastHeld = held;
+  if (held) clearTimeout(toastTimer);
+  else if (state.toast) startToastTimer();
 }
 
 export function useRoom<T>(select: (state: RoomState) => T): T {

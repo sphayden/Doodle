@@ -2560,3 +2560,61 @@ legend {
 [data-layout="compact"] .results-stage .result-runners[data-row] .result-points {
   justify-self: center;
 }
+
+/* ── polish2 (Claude) ────────────────────────────────────────────────────── */
+/* Phone top bar: one row on every screen. The phase label may wrap onto two short lines
+   ("Word / vote") instead of pushing Players under the room code. */
+[data-layout="compact"] .topbar {
+  gap: var(--space-1);
+}
+[data-layout="compact"] .topbar .actions {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+[data-layout="compact"] .topbar .actions > .label {
+  min-width: 0;
+  text-align: end;
+  line-height: var(--line-heading);
+}
+[data-layout="compact"] .topbar .actions > :not(.label) {
+  flex: none;
+}
+/* Wide word vote: the round label's only child is hidden, so the empty line goes too. */
+[data-layout="wide"] .hud-word > .label:has(> .hud-round:only-child) {
+  display: none;
+}
+/* Names and words break only when a single word can't fit at all (not mid-word in a narrow column). */
+.result-lead .result-name,
+.hud-word h1,
+.word-card {
+  overflow-wrap: break-word;
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  /* Short-landscape drawing: the HUD column is narrow, so the word shrinks to fit its longest run. */
+  [data-editing="true"] .hud-word {
+    container-type: inline-size;
+  }
+  [data-editing="true"] .hud-word h1 {
+    font-size: min(var(--hud-word), 100cqi / (var(--word-chars, 8) * 0.65));
+  }
+  /* Short-landscape results: a narrower runner thumbnail leaves the name room for whole words. */
+  .results-stage {
+    --runner-thumb: 34%;
+  }
+  /* Phone-width short landscape: intro beside the form, as on wide, so the room code and Join fit. */
+  [data-layout="compact"] .entry {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 22rem);
+    column-gap: var(--space-4);
+    padding-block: var(--space-2);
+  }
+  [data-layout="compact"] .entry-panel,
+  [data-layout="compact"] .entry > .rejoin {
+    grid-column: 2;
+  }
+  [data-layout="compact"] .entry-intro h1 {
+    font-size: 2.25rem;
+  }
+  [data-layout="compact"] .entry-intro .room-code {
+    font-size: 3rem;
+  }
+}

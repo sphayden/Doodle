@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   CANVAS,
+  DEFAULT_CATEGORIES,
   MutationSchema,
   LIMITS,
   ROOM_CAP,
@@ -8,6 +9,8 @@ import {
   commandSchemas,
   playerVoteDurationMs,
   SettingsPatchSchema,
+  SettingsSchema,
+  WORD_CATEGORY_IDS,
 } from "../src/index";
 
 describe("constants", () => {
@@ -87,6 +90,26 @@ describe("command schemas", () => {
     expect(SettingsPatchSchema.safeParse({ drawTimeSec: 75 }).success).toBe(false);
     expect(SettingsPatchSchema.safeParse({ categories: ["dragons"] }).success).toBe(false);
     expect(SettingsPatchSchema.parse({ customWords: ["  Hot   Dog "] }).customWords).toEqual(["hot dog"]);
+  });
+
+  it("offers six word categories without actions and keeps the four defaults", () => {
+    expect(WORD_CATEGORY_IDS).toEqual(["animals", "objects", "food", "nature", "places", "fantasy"]);
+    expect(DEFAULT_CATEGORIES).toEqual(["animals", "objects", "food", "nature"]);
+    const settings = {
+      rounds: 3,
+      drawTimeSec: 60,
+      judgeMode: "ai",
+      aiFallback: "players_vote",
+      relaxedTimers: false,
+      categories: [...DEFAULT_CATEGORIES],
+      customWords: [],
+      locked: false,
+    };
+    expect(SettingsSchema.safeParse(settings).success).toBe(true);
+    for (const categories of [["actions"], ["animals", "actions"], ["dragons"]]) {
+      expect(SettingsPatchSchema.safeParse({ categories }).success).toBe(false);
+      expect(SettingsSchema.safeParse({ ...settings, categories }).success).toBe(false);
+    }
   });
 });
 

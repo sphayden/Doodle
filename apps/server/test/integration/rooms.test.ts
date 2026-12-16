@@ -240,6 +240,16 @@ describe("session and input boundaries", () => {
     await x.draw(b, roundId);
   });
 
+  it("rejects room creation from a client on the previous protocol version", async () => {
+    const x = (h = await harness());
+    const client = await x.connect();
+    expect(await client.send("room:create", { v: PROTOCOL_VERSION - 1, nickname: "Stale" })).toEqual({
+      ok: false,
+      code: "VERSION_MISMATCH",
+    });
+    expect(x.server.registry.rooms.size).toBe(0);
+  });
+
   it("lets ten clients from one IP peek and join after five creations fill the create bucket", async () => {
     const x = (h = await harness());
     const owner = await x.connect();

@@ -8,6 +8,7 @@ import { FakeScheduler } from "../../src/core/scheduler";
 import { newRoom } from "../../src/core/state";
 import type { Member, Rules } from "../../src/core/state";
 import { nextWake } from "../../src/core/wake";
+import { wordPool } from "../../src/core/words";
 import { point } from "../helpers/points";
 
 function setup(count = 2, settings: Partial<ReturnType<typeof newRoom>["settings"]> = {}) {
@@ -171,6 +172,33 @@ describe("room transitions", () => {
       code: "STALE_ROUND",
     });
     expect(TABLE.judging["gallery:get"]).toBe(true);
+  });
+
+  it("plays a Places-only five-round game with four fresh options every round", () => {
+    const { state, machine, clock, start } = setup(2, { categories: ["places"], rounds: 5 });
+    const places = [...new Set(wordPool(state.settings))];
+    expect(places).toHaveLength(8);
+    expect(start()).toEqual({ ok: true });
+    const chosen: string[] = [];
+    for (let number = 1; number <= 5; number++) {
+      expect(state.phase).toBe("wordVote");
+      expect(state.round!.number).toBe(number);
+      const options = state.round!.options;
+      expect(options).toHaveLength(4);
+      expect(new Set(options).size).toBe(4);
+      for (const word of options) expect(places).toContain(word);
+      for (const word of chosen) expect(options).not.toContain(word);
+      if (number === 5) expect([...options].sort()).toEqual(places.filter((w) => !chosen.includes(w)).sort());
+      const advance = () => {
+        clock.advance(state.deadlineAt! - clock.now());
+        machine.catchUp(clock.now());
+      };
+      advance();
+      chosen.push(state.round!.wordResult!.chosen);
+      for (let step = 0; step < 10 && number < 5 && state.round!.number === number; step++) advance();
+    }
+    expect(chosen).toHaveLength(5);
+    expect(new Set(chosen).size).toBe(5);
   });
 
   it("arms word-vote early close from connected turnout and cancels when a non-voter returns", () => {

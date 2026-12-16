@@ -9,6 +9,7 @@ import { newRoom } from "../../src/core/state";
 import type { Member, Rules } from "../../src/core/state";
 import { nextWake } from "../../src/core/wake";
 import { wordPool } from "../../src/core/words";
+import { bank } from "../../src/words/bank";
 import { point } from "../helpers/points";
 
 function setup(count = 2, settings: Partial<ReturnType<typeof newRoom>["settings"]> = {}) {
@@ -176,14 +177,16 @@ describe("room transitions", () => {
 
   it("plays a Places-only five-round game with four fresh options every round", () => {
     const { state, machine, clock, start } = setup(2, { categories: ["places"], rounds: 5 });
-    const places = [...new Set(wordPool(state.settings))];
+    const places = [...bank.places];
+    expect(new Set(places).size).toBe(8);
     expect(places).toHaveLength(8);
+    expect([...new Set(wordPool(state.settings))].sort()).toEqual([...places].sort());
     expect(start()).toEqual({ ok: true });
     const chosen: string[] = [];
     for (let number = 1; number <= 5; number++) {
       expect(state.phase).toBe("wordVote");
       expect(state.round!.number).toBe(number);
-      const options = state.round!.options;
+      const options = [...state.round!.options];
       expect(options).toHaveLength(4);
       expect(new Set(options).size).toBe(4);
       for (const word of options) expect(places).toContain(word);
@@ -194,7 +197,9 @@ describe("room transitions", () => {
         machine.catchUp(clock.now());
       };
       advance();
-      chosen.push(state.round!.wordResult!.chosen);
+      const picked = state.round!.wordResult!.chosen;
+      expect(options).toContain(picked);
+      chosen.push(picked);
       for (let step = 0; step < 10 && number < 5 && state.round!.number === number; step++) advance();
     }
     expect(chosen).toHaveLength(5);

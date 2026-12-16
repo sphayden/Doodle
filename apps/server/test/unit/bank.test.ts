@@ -72,7 +72,13 @@ describe("word bank", () => {
     const needed = Math.max(...ROUND_CHOICES) + WORD_OPTION_COUNT - 1;
     expect(unique([id]).size).toBeGreaterThanOrEqual(needed);
     expect(
-      wordPool(settings({ categories: [id], customWords: [], rounds: 5 })).length,
+      wordPool(
+        settings({
+          categories: [id],
+          customWords: [],
+          rounds: Math.max(...ROUND_CHOICES) as Settings["rounds"],
+        }),
+      ).length,
     ).toBeGreaterThanOrEqual(needed);
   });
 

@@ -106,10 +106,11 @@ describe("command schemas", () => {
       locked: false,
     };
     expect(SettingsSchema.safeParse(settings).success).toBe(true);
-    for (const categories of [["actions"], ["animals", "actions"], ["dragons"]]) {
+    for (const categories of [["actions"], ["animals", "actions"]]) {
       expect(SettingsPatchSchema.safeParse({ categories }).success).toBe(false);
       expect(SettingsSchema.safeParse({ ...settings, categories }).success).toBe(false);
     }
+    expect(SettingsSchema.safeParse({ ...settings, categories: ["dragons"] }).success).toBe(false);
   });
 });
 

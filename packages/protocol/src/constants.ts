@@ -1,5 +1,5 @@
 /** Bumped whenever a breaking change is made to commands, events or payload shapes. */
-export const PROTOCOL_VERSION = 3;
+export const PROTOCOL_VERSION = 4;
 
 /**
  * The single logical canvas. 4:3. Strokes are stored normalized (0..1 on both axes), so this
@@ -121,7 +121,6 @@ export const WORD_CATEGORIES = [
   { id: "food", name: "Food" },
   { id: "nature", name: "Nature" },
   { id: "places", name: "Places" },
-  { id: "actions", name: "Actions" },
   { id: "fantasy", name: "Fantasy" },
 ] as const;
 export type WordCategoryId = (typeof WORD_CATEGORIES)[number]["id"];
